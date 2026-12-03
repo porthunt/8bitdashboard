@@ -151,8 +151,24 @@ function buildWeatherSection() {
             <div class="w-14 h-8 bg-gray-600 peer-focus:ring-2 peer-focus:ring-purple-500 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-green-500"></div>
           </label>
         </div>
+        <div class="flex items-center justify-between">
+          <label for="weatherlocation" class="text-gray-300">Location</label>
+          <input type="text" id="weatherlocation" list="weather-location-datalist" placeholder="Auto (My location)" autocomplete="off"
+                 class="w-56 px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:ring-2 focus:ring-purple-500">
+          <datalist id="weather-location-datalist"></datalist>
+        </div>
+        <p id="weatherlocation-status" class="text-gray-400 text-sm"></p>
+        <p id="weatherlocation-error" class="text-red-400 text-sm hidden"></p>
+        <div class="flex items-center justify-between">
+          <label class="text-gray-300">Show City Name</label>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="weathershowcitycheckmark" class="sr-only peer">
+            <div class="w-14 h-8 bg-gray-600 peer-focus:ring-2 peer-focus:ring-purple-500 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-green-500"></div>
+          </label>
+        </div>
         <p class="text-gray-500 text-sm">
-          Weather uses your location (requires permission). No tracking - uses Open-Meteo API.
+          Leave empty to use this device's location (asks permission). Set a location to use that
+          instead and skip the prompt. No tracking - uses Open-Meteo API.
         </p>
       </div>
     </details>
@@ -684,6 +700,118 @@ function populateTimezoneDatalist() {
   });
 }
 
+/*
+ * Weather location search state.
+ * Every suggestion shown while the modal is open is remembered here, keyed by its
+ * lowercased label, so that saving a place the user picked needs no second lookup.
+ */
+const WEATHER_LOCATION_AUTO_TEXT = "Using this device's location.";
+let weather_location_matches = new Map();
+let weather_location_timer = null;
+let weather_location_request = null;
+
+/**
+ * Writes the grey line under the weather location input
+ * @param {string} message - Text to show
+ */
+function setWeatherLocationStatus(message) {
+  const status = document.getElementById('weatherlocation-status');
+  if (status) {
+    status.textContent = message;
+  }
+}
+
+/**
+ * Hides the red error line under the weather location input
+ */
+function clearWeatherLocationError() {
+  const error = document.getElementById('weatherlocation-error');
+  if (error) {
+    error.classList.add('hidden');
+  }
+}
+
+/**
+ * Fills the weather location datalist with matches for what the user typed.
+ * Debounced and abortable, so quick typing does not spam the geocoding API and a
+ * slow reply for "Ams" cannot overwrite the suggestions for "Amsterdam".
+ * @param {string} query - The raw input value
+ */
+function searchWeatherLocations(query) {
+  const typed = query.trim();
+
+  clearTimeout(weather_location_timer);
+  if (weather_location_request) {
+    weather_location_request.abort();
+    weather_location_request = null;
+  }
+
+  const datalist = document.getElementById('weather-location-datalist');
+
+  // Too short to be worth a lookup
+  if (typed.length < 2) {
+    if (datalist) datalist.innerHTML = '';
+    setWeatherLocationStatus(typed === '' ? WEATHER_LOCATION_AUTO_TEXT : '');
+    return;
+  }
+
+  setWeatherLocationStatus('Searching...');
+
+  weather_location_timer = setTimeout(async () => {
+    const controller = new AbortController();
+    weather_location_request = controller;
+
+    try {
+      const matches = await geocodeLocation(typed, controller.signal);
+
+      if (datalist) {
+        datalist.innerHTML = '';
+        matches.forEach(match => {
+          weather_location_matches.set(match.name.toLowerCase(), match);
+          const option = document.createElement('option');
+          option.value = match.name;
+          datalist.appendChild(option);
+        });
+      }
+
+      if (matches.length === 0) {
+        setWeatherLocationStatus('No match for "' + typed + '"');
+      } else {
+        setWeatherLocationStatus('📍 ' + matches[0].name);
+      }
+    } catch (e) {
+      // A cancelled lookup is expected while typing, not a failure
+      if (e.name !== 'AbortError') {
+        console.log('Weather location search error:', e);
+        setWeatherLocationStatus('Could not search for locations right now.');
+      }
+    } finally {
+      if (weather_location_request === controller) {
+        weather_location_request = null;
+      }
+    }
+  }, 300);
+}
+
+/**
+ * Puts the saved weather location into the input and resets the search state
+ */
+function populateWeatherLocationInput() {
+  const input = document.getElementById('weatherlocation');
+  if (!input) return;
+
+  const datalist = document.getElementById('weather-location-datalist');
+  if (datalist) datalist.innerHTML = '';
+
+  weather_location_matches = new Map();
+  input.value = user_settings.weather_location_name || '';
+
+  clearWeatherLocationError();
+  setWeatherLocationStatus(
+    input.value === '' ? WEATHER_LOCATION_AUTO_TEXT : '📍 ' + input.value
+  );
+}
+
 /**
  * Updates the settings modal to show current settings values
  * Called after the modal content is inserted into the DOM
@@ -700,6 +828,10 @@ function populateSettingsValues() {
   }
   if (user_settings.weather_fahrenheit) {
     document.getElementById('weatherfahrenheitcheckmark').checked = true;
+  }
+  populateWeatherLocationInput();
+  if (user_settings.weather_show_city) {
+    document.getElementById('weathershowcitycheckmark').checked = true;
   }
 
   // Search settings
@@ -893,6 +1025,16 @@ function setupSettingsListeners() {
   document.addEventListener('change', (e) => {
     if (e.target.id === 'bookmarkscheckmark') {
       updateSettingsURLInput();
+    }
+  });
+
+  // Look up weather locations as the user types.
+  // Delegated because the modal's DOM is rebuilt on every open, which would
+  // throw away a listener bound straight to the input.
+  document.addEventListener('input', (e) => {
+    if (e.target.id === 'weatherlocation') {
+      clearWeatherLocationError();
+      searchWeatherLocations(e.target.value);
     }
   });
 }

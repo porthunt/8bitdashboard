@@ -4,6 +4,7 @@
  */
 
 const WEATHER_API_URL = 'https://api.open-meteo.com/v1/forecast';
+const GEOCODE_API_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const WEATHER_CACHE_KEY = 'weather_cache';
 const WEATHER_CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
 
@@ -89,12 +90,59 @@ function cacheWeather(weather) {
 }
 
 /**
+ * Build a readable label for a geocoding result, e.g.
+ * "Amsterdam, North Holland, The Netherlands"
+ * @param {Object} result - A single Open-Meteo geocoding result
+ * @returns {string} Display name
+ */
+function formatLocationName(result) {
+  // admin1 is the region/state and is missing for some places (e.g. city states)
+  return [result.name, result.admin1, result.country]
+    .filter(part => part)
+    .join(', ');
+}
+
+/**
+ * Look a place name up with the Open-Meteo geocoding API (no API key required)
+ * @param {string} query - What the user typed
+ * @param {AbortSignal} [signal] - Lets the caller cancel a stale lookup
+ * @returns {Promise<Array<{lat: number, lon: number, name: string}>>} Matches, best first
+ */
+async function geocodeLocation(query, signal) {
+  const params = new URLSearchParams({
+    name: query,
+    count: 5,
+    language: 'en',
+    format: 'json'
+  });
+
+  const response = await fetch(`${GEOCODE_API_URL}?${params}`, { signal });
+  if (!response.ok) {
+    throw new Error(`Geocoding API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+
+  // Open-Meteo leaves "results" out entirely when nothing matches
+  if (!Array.isArray(data.results)) {
+    return [];
+  }
+
+  return data.results.map(result => ({
+    lat: result.latitude,
+    lon: result.longitude,
+    name: formatLocationName(result)
+  }));
+}
+
+/**
  * Fetch weather from Open-Meteo API
  * @param {number} lat - Latitude
  * @param {number} lon - Longitude
+ * @param {string} name - Display name of the location ("" when following the device)
  * @returns {Promise<Object>} Weather data
  */
-async function fetchWeatherFromAPI(lat, lon) {
+async function fetchWeatherFromAPI(lat, lon, name) {
   const params = new URLSearchParams({
     latitude: lat,
     longitude: lon,
@@ -114,8 +162,22 @@ async function fetchWeatherFromAPI(lat, lon) {
     code: data.current.weather_code,
     unit: user_settings.weather_fahrenheit ? '°F' : '°C',
     lat: lat,
-    lon: lon
+    lon: lon,
+    name: name
   };
+}
+
+/**
+ * True when the user has chosen a location instead of following this device.
+ * Uses isFinite rather than a truthiness test so that a real 0 coordinate
+ * (the equator, the prime meridian) still counts as set.
+ * @returns {boolean}
+ */
+function hasWeatherLocationOverride() {
+  return (
+    Number.isFinite(user_settings.weather_lat) &&
+    Number.isFinite(user_settings.weather_lon)
+  );
 }
 
 /**
@@ -153,9 +215,18 @@ function updateWeatherDisplay(weather) {
   if (!weatherEl) return;
   
   const icon = getWeatherIcon(weather.code);
-  weatherEl.innerHTML = `${icon} ${weather.temp}${weather.unit}`;
+
+  //Just the city, not the region and country we keep for the settings field.
+  //Empty when the user has not turned the city on, or when following the
+  //device, since we never look that location's name up.
+  const city = user_settings.weather_show_city
+    ? (weather.name || '').split(',')[0].trim()
+    : '';
+
+  weatherEl.textContent = city
+    ? `${icon} ${weather.temp}${weather.unit} 📍 ${city}`
+    : `${icon} ${weather.temp}${weather.unit}`;
   weatherEl.style.display = 'block';
-  weatherEl.title = `Weather (updates every 30 min)`;
 }
 
 /**
@@ -193,19 +264,21 @@ async function initWeather() {
   showWeatherStatus('🌡️...');
   
   try {
-    let lat, lon;
+    let lat, lon, name;
     
-    // Use manual location if set, otherwise get from geolocation
-    if (user_settings.weather_lat && user_settings.weather_lon) {
+    // Use the chosen location if one is set, otherwise ask the device where it is
+    if (hasWeatherLocationOverride()) {
       lat = user_settings.weather_lat;
       lon = user_settings.weather_lon;
+      name = user_settings.weather_location_name || '';
     } else {
       const location = await getUserLocation();
       lat = location.lat;
       lon = location.lon;
+      name = '';
     }
     
-    const weather = await fetchWeatherFromAPI(lat, lon);
+    const weather = await fetchWeatherFromAPI(lat, lon, name);
     cacheWeather(weather);
     updateWeatherDisplay(weather);
     

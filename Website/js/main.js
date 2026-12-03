@@ -580,8 +580,76 @@ function readTimeZoneInput() {
   return timezone;
 }
 
+//Reads the weather location input and resolves it to coordinates.
+//Returns {lat, lon, name}; lat/lon are null to follow this device's own location.
+//Keeps the previous location if what the user typed cannot be found.
+async function readWeatherLocationInput() {
+  const input = document.getElementById("weatherlocation");
+  const error = document.getElementById("weatherlocation-error");
+  const previous = {
+    lat: user_settings.weather_lat,
+    lon: user_settings.weather_lon,
+    name: user_settings.weather_location_name || "",
+  };
+
+  //The field is not on the page for some reason, don't touch the setting
+  if (!input) {
+    return previous;
+  }
+
+  const typed = input.value.trim();
+
+  const hideError = () => {
+    if (error) {
+      error.classList.add("hidden");
+    }
+  };
+
+  //Empty means follow this device's own location
+  if (typed === "") {
+    hideError();
+    return { lat: null, lon: null, name: "" };
+  }
+
+  //Unchanged from what is already saved, keep the coordinates we have
+  if (typed === previous.name && hasWeatherLocationOverride()) {
+    hideError();
+    return previous;
+  }
+
+  //Picked from the suggestions, so we already know where it is
+  const picked = weather_location_matches.get(typed.toLowerCase());
+  if (picked) {
+    hideError();
+    return picked;
+  }
+
+  //Typed without picking a suggestion, look it up now and take the best match
+  try {
+    const matches = await geocodeLocation(typed);
+    if (matches.length > 0) {
+      hideError();
+      return matches[0];
+    }
+  } catch (e) {
+    console.log("Weather location lookup error:", e);
+  }
+
+  //Unknown location, tell the user and keep what they had before
+  if (error) {
+    error.textContent =
+      'Unknown location "' +
+      typed +
+      '" - keeping ' +
+      (previous.name === "" ? "My location" : previous.name);
+    error.classList.remove("hidden");
+  }
+  input.value = previous.name;
+  return previous;
+}
+
 //Saves the users settings and applies them
-function saveBTN() {
+async function saveBTN() {
   //Loop for shortcuts
   user_settings.hide_greetings =
     !document.getElementById("greetingscheckmark").checked;
@@ -654,6 +722,11 @@ function saveBTN() {
   // Weather settings
   user_settings.show_weather = document.getElementById("weathercheckmark").checked;
   user_settings.weather_fahrenheit = document.getElementById("weatherfahrenheitcheckmark").checked;
+  const weather_location = await readWeatherLocationInput();
+  user_settings.weather_lat = weather_location.lat;
+  user_settings.weather_lon = weather_location.lon;
+  user_settings.weather_location_name = weather_location.name;
+  user_settings.weather_show_city = document.getElementById("weathershowcitycheckmark").checked;
 
   // Search settings
   user_settings.show_search = document.getElementById("searchcheckmark").checked;
@@ -1629,6 +1702,18 @@ function upgradeUserSettings(version, user_settings) {
     user_settings.open_shortcuts_new_tab = false;
 
     user_settings.version = 1.8;
+  } else if (version == 1.8) {
+    // Upgrade to 1.9
+    // Weather location override ("" / null = follow this device's own location)
+    user_settings.weather_location_name = "";
+
+    user_settings.version = 1.9;
+  } else if (version == 1.9) {
+    // Upgrade to 2.0
+    // Show the city name next to the temperature (false = temperature only)
+    user_settings.weather_show_city = false;
+
+    user_settings.version = 2.0;
   }
   return user_settings;
 }
