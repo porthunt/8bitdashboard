@@ -8,7 +8,7 @@
     background-color: rgba(0, 0, 0, 0.95);
     z-index: 9999;
     display: flex;
-    font-family: 'minecraft', monospace;
+    font-family: var(--dashboard-font, 'minecraft', monospace);
     color: white;
     opacity: 0;
     pointer-events: none;

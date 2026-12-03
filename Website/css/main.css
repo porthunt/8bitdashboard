@@ -1,16 +1,65 @@
+/*
+The fonts the picker in Settings offers, all bundled under ../font so the
+dashboard keeps working offline. The generic stacks (sans, serif, monospace)
+need no @font-face - the browser already has them. See font/README.md for
+licences, and font_options in js/vars.js for the stacks themselves.
+font-display: swap, so the text is readable in the fallback while the pixel
+font loads instead of being invisible until it arrives.
+*/
 @font-face {
   font-family: minecraft;
-  src: url("../font/minecraftfont.woff2");
+  src: url("../font/minecraftfont.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("../font/pressstart2p.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "VT323";
+  src: url("../font/vt323.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Silkscreen";
+  src: url("../font/silkscreen.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Pixelify Sans";
+  src: url("../font/pixelifysans.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DotGothic16";
+  src: url("../font/dotgothic16.woff2") format("woff2");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Jersey 10";
+  src: url("../font/jersey10.woff2") format("woff2");
+  font-display: swap;
 }
 
 :root {
   --crt-red: rgb(218, 49, 49);
   --crt-green: rgb(112, 159, 115);
   --crt-blue: rgb(40, 129, 206);
+  /* The chosen font, rewritten on <html> by applyFontFamily() in main.js.
+     Declared here too so the dashboard still renders in the pixel font if the
+     script never runs. */
+  --dashboard-font: minecraft, monospace;
 }
 
 * {
-  font-family: minecraft;
+  font-family: var(--dashboard-font);
   margin: 0;
   padding: 0;
 }
@@ -194,14 +243,23 @@ body.footer-autohide.footer-revealed #footer-dot {
   pointer-events: none;
 }
 
+/*
+line-height is pinned rather than left at the browser's "normal", which is
+computed from the active font's own metrics: without it, picking a serif or
+sans font in Settings would quietly change how far apart the clock, greeting
+and weather sit. 1.2 is what the pixel font already resolves to, so the
+default look is unchanged.
+*/
 #showcase #clock {
   font-size: 4em;
+  line-height: 1.2;
   color: white;
   text-shadow: 2px 2px 1px black;
 }
 
 #showcase #greeting {
   font-size: 2em;
+  line-height: 1.2;
   color: white;
   text-shadow: 2px 2px 1px black;
 }

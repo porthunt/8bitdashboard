@@ -38,7 +38,11 @@
         theme: {
           extend: {
             fontFamily: {
-              minecraft: ['minecraft', 'monospace']
+              // Still called "minecraft" so the font-minecraft classes already
+              // in the markup keep working - they now follow whatever font the
+              // user picked in Settings, which main.js writes into the
+              // --dashboard-font variable.
+              minecraft: ['var(--dashboard-font)']
             }
           }
         }

@@ -649,6 +649,20 @@ function buildPositionCell(position) {
 }
 
 /**
+ * Builds one option of the font dropdown. The option carries its own font as an
+ * inline style, so the list previews each choice in the typeface it selects.
+ * @param {{id: string, label: string, stack: string}} font - One of font_options
+ * @returns {string} HTML string
+ */
+function buildFontOption(font) {
+  return `
+    <option value="${escapeHtml(font.id)}" style="font-family: ${escapeHtml(font.stack)}">
+      ${escapeHtml(font.label)}
+    </option>
+  `;
+}
+
+/**
  * Builds the layout settings section
  * @returns {string} HTML string
  */
@@ -662,7 +676,18 @@ function buildLayoutSection() {
         </svg>
       </summary>
       <div class="p-4 bg-gray-800/50 rounded-b-lg mt-1 space-y-4">
-        <div class="flex items-start justify-between gap-4">
+        <div class="flex items-center justify-between">
+          <label for="fontfamily" class="text-gray-300">Font</label>
+          <select id="fontfamily" class="px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:ring-2 focus:ring-purple-500">
+            ${font_options.map(buildFontOption).join('')}
+          </select>
+        </div>
+        <p class="text-gray-500 text-sm">
+          Changes the font everywhere - the clock, the greeting, the widgets, the
+          gallery and this window. Each one is included with the dashboard, so
+          nothing is downloaded while you browse.
+        </p>
+        <div class="flex items-start justify-between gap-4 pt-4 border-t border-gray-700">
           <div>
             <label class="text-gray-300 block">Dashboard Position</label>
             <p id="position-label" class="text-purple-400 text-sm font-mono mt-1">Center</p>
@@ -991,6 +1016,7 @@ function populateSettingsValues() {
   updateSpotlightRowState();
 
   // Layout settings
+  document.getElementById('fontfamily').value = user_settings.font_family || default_font;
   document.getElementById('footerautohidecheckmark').checked = user_settings.autohide_footer === true;
 
   // Pomodoro settings
@@ -1132,6 +1158,10 @@ function setupSettingsListeners() {
   });
 
   document.addEventListener('change', (e) => {
+    if (e.target.id === 'fontfamily') {
+      // Live preview, reverted by closemodel() if the user never saves
+      applyFontFamily(e.target.value);
+    }
     if (e.target.id === 'fx-toggle') {
       document.getElementById('fx-intensity-container').style.display = e.target.checked ? 'flex' : 'none';
     }
