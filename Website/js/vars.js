@@ -98,7 +98,7 @@ const UserSettings = class {
     search_new_tab = false,
     // Where the dashboard sits on screen ("middle-center" = centred, as before)
     dashboard_position = default_dashboard_position,
-    // Keep the footer off screen until the dot at the bottom is hovered
+    // Keep the footer off screen until the bottom edge is hovered
     autohide_footer = false,
   ) {
     this.version = save_version;
@@ -164,7 +164,7 @@ const UserSettings = class {
     this.search_new_tab = search_new_tab;
     // Where the dashboard sits on screen
     this.dashboard_position = dashboard_position;
-    // Hide the footer behind the dot at the bottom of the screen
+    // Hide the footer until the pointer reaches the bottom of the screen
     this.autohide_footer = autohide_footer;
   }
 };

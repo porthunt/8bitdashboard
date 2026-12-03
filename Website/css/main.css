@@ -187,6 +187,13 @@ body.footer-autohide.footer-revealed #utility-nav {
   transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
+/* Once the links are up the dot has nothing left to say - and on a narrow
+   screen the full-width bar lands right on top of it */
+body.footer-autohide.footer-revealed #footer-dot {
+  opacity: 0;
+  pointer-events: none;
+}
+
 #showcase #clock {
   font-size: 4em;
   color: white;
@@ -682,12 +689,6 @@ Filters and colors
 
   body.footer-autohide.footer-revealed #utility-nav {
     transform: translateX(-50%);
-  }
-
-  /* The full-width bar sits right on top of the dot once it is up */
-  body.footer-autohide.footer-revealed #footer-dot {
-    opacity: 0;
-    pointer-events: none;
   }
 }
 

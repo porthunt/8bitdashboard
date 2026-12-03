@@ -3,8 +3,10 @@
  *
  * Keeps the chrome pinned to the bottom of the screen out of the way until the
  * user asks for it. With the setting on, the artist credit and the site links
- * drop out of sight and a small dot sits at the bottom centre; hovering,
- * tapping or focusing the dot brings them back up.
+ * drop out of sight and a small dot sits at the bottom centre. Moving the
+ * pointer anywhere along the bottom edge of the screen brings them back up -
+ * so the links are already under the cursor wherever it came down - as does
+ * tapping or focusing the dot.
  *
  * All the drawing lives in main.css behind two body classes, so this file only
  * decides when to flip them:
@@ -20,7 +22,16 @@ const FOOTER_PART_IDS = ["author", "utility-nav"];
 // without the footer snapping shut under the cursor on the way
 const FOOTER_HIDE_DELAY = 400;
 
+// How far up from the bottom edge counts as "at the footer", in px. Covers the
+// credit and the links (bottom: 1em at 1.5em text) and the mobile nav bar with
+// some slack, while staying clear of the dashboard sitting above them.
+const FOOTER_HOTZONE_HEIGHT = 80;
+
 let footer_hide_timer = null;
+
+// Where the pointer was the last time it moved. The hotzone acts on the
+// crossings only, so an ordinary mouse move costs one comparison.
+let footer_pointer_inside = false;
 
 /**
  * The dot plus every footer part that currently exists in the DOM
@@ -39,6 +50,16 @@ function getFooterGroup() {
  */
 function footerAutoHideActive() {
   return document.body.classList.contains("footer-autohide");
+}
+
+/**
+ * Whether a pointer at this height is near enough to the bottom edge to count
+ * as asking for the footer
+ * @param {number} clientY
+ * @returns {boolean}
+ */
+function pointerInFooterHotzone(clientY) {
+  return clientY >= window.innerHeight - FOOTER_HOTZONE_HEIGHT;
 }
 
 /**
@@ -137,6 +158,36 @@ function initFooterAutoHide() {
 
   getFooterGroup().forEach(attachFooterHoverTriggers);
 
+  // The whole bottom edge is the trigger, not just the dot: no element is drawn
+  // for it, so nothing is in the way of a click on a bottom-positioned
+  // dashboard widget or on the background
+  document.addEventListener("pointermove", (e) => {
+    if (!footerAutoHideActive()) return;
+    // A tap fires pointermove too, and there the dot is the way in
+    if (e.pointerType === "touch") return;
+    // The footer sits under the modal; no reason to bring it up behind one
+    if (typeof modal_active !== "undefined" && modal_active) return;
+
+    const inside = pointerInFooterHotzone(e.clientY);
+    if (inside) {
+      // Either the pointer just came down into the strip, or a footer part's
+      // pointerleave queued a hide while the pointer never left it. Escape is
+      // the case this deliberately leaves alone: it clears the timer, so a
+      // dismissed footer stays down until the pointer leaves and comes back.
+      if (!footer_pointer_inside || footer_hide_timer !== null) revealFooter();
+    } else if (footer_pointer_inside) {
+      scheduleHideFooter();
+    }
+    footer_pointer_inside = inside;
+  });
+
+  // A pointer that leaves the window is not coming back to the links
+  document.documentElement.addEventListener("pointerleave", () => {
+    if (!footerAutoHideActive()) return;
+    footer_pointer_inside = false;
+    scheduleHideFooter();
+  });
+
   // Keyboard: tabbing onto the dot brings the links up and into the tab order,
   // and tabbing off the last one puts them away again
   document.addEventListener("focusin", (e) => {
@@ -158,6 +209,11 @@ function initFooterAutoHide() {
   document.addEventListener("pointerdown", (e) => {
     const group = getFooterGroup();
     if (group.some((el) => el.contains(e.target))) return;
+    // A mouse click on the wallpaper down in the strip is not a dismissal: the
+    // pointer is still in the hotzone, where hover owns the footer. Closing
+    // here would leave it down with nothing to bring it back until the pointer
+    // leaves and returns.
+    if (e.pointerType !== "touch" && pointerInFooterHotzone(e.clientY)) return;
     hideFooter();
   });
 
