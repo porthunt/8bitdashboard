@@ -29,6 +29,9 @@ const SEARCH_ENGINES = {
   }
 };
 
+const SEARCH_PLACEHOLDER_INLINE = 'Search... (Press /)';
+const SEARCH_PLACEHOLDER_SPOTLIGHT = 'Search...';
+
 /**
  * Initialize the search bar functionality
  */
@@ -51,20 +54,37 @@ function initSearchBar() {
   // Handle keyboard shortcuts
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      input.blur();
-      input.value = '';
+      if (isSpotlightOpen()) {
+        closeSpotlight();
+      } else {
+        input.blur();
+        input.value = '';
+      }
     }
   });
-  
+
+  // Clicking the backdrop dismisses spotlight, clicking the bar itself does not
+  container.addEventListener('click', (e) => {
+    if (isSpotlightOpen() && e.target === container) {
+      closeSpotlight();
+    }
+  });
+
   // Focus search on '/' key (common pattern)
   document.addEventListener('keydown', (e) => {
-    // Only if not already focused on an input and modal not active
+    // Only if not already focused on an input and no modal or gallery is in the way
     if (e.key === '/' && 
         document.activeElement.tagName !== 'INPUT' && 
         document.activeElement.tagName !== 'TEXTAREA' &&
-        !modal_active) {
+        !modal_active &&
+        !isGalleryOpen()) {
+      if (user_settings.show_search === false) return;
       e.preventDefault();
-      input.focus();
+      if (isSpotlightEnabled()) {
+        openSpotlight();
+      } else {
+        input.focus();
+      }
     }
   });
 }
@@ -86,16 +106,87 @@ function performSearch() {
 }
 
 /**
+ * Whether the search bar should stay hidden until '/' summons it
+ * @returns {boolean}
+ */
+function isSpotlightEnabled() {
+  return user_settings.use_spotlight === true && user_settings.show_search !== false;
+}
+
+/**
+ * Whether the spotlight overlay is currently on screen
+ * @returns {boolean}
+ */
+function isSpotlightOpen() {
+  const container = document.getElementById('search-container');
+  return !!container && container.classList.contains('spotlight-open');
+}
+
+/**
+ * Whether the gallery modal is covering the dashboard
+ * @returns {boolean}
+ */
+function isGalleryOpen() {
+  return typeof gallerySystem !== 'undefined' && gallerySystem.isOpen === true;
+}
+
+/**
+ * Summons the spotlight overlay and puts the cursor in it
+ */
+function openSpotlight() {
+  const container = document.getElementById('search-container');
+  const input = document.getElementById('search-input');
+  if (!container || !input || isSpotlightOpen()) return;
+
+  container.classList.add('spotlight-open');
+  container.style.display = 'flex';
+  input.focus();
+}
+
+/**
+ * Dismisses the spotlight overlay and clears whatever was typed
+ */
+function closeSpotlight() {
+  const container = document.getElementById('search-container');
+  const input = document.getElementById('search-input');
+  if (!container) return;
+
+  container.classList.remove('spotlight-open');
+  if (isSpotlightEnabled()) {
+    container.style.display = 'none';
+  }
+  if (input) {
+    input.value = '';
+    input.blur();
+  }
+}
+
+/**
  * Update search bar visibility based on settings
+ * Three states: off entirely, inline in the showcase, or armed for spotlight
  */
 function updateSearchVisibility() {
   const container = document.getElementById('search-container');
+  const input = document.getElementById('search-input');
   if (!container) return;
-  
+
+  // A mode change must never leave an overlay stranded on screen
+  container.classList.remove('spotlight-open');
+
   if (user_settings.show_search === false) {
+    container.style.display = 'none';
+  } else if (isSpotlightEnabled()) {
+    // Stays in the DOM, out of sight, until '/' summons it
     container.style.display = 'none';
   } else {
     container.style.display = 'flex';
+  }
+
+  if (input) {
+    input.value = '';
+    input.placeholder = isSpotlightEnabled()
+      ? SEARCH_PLACEHOLDER_SPOTLIGHT
+      : SEARCH_PLACEHOLDER_INLINE;
   }
 }
 

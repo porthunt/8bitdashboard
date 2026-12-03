@@ -206,8 +206,17 @@ function buildSearchSection() {
             <option value="brave">Brave</option>
           </select>
         </div>
+        <div class="flex items-center justify-between" id="spotlight-row">
+          <label class="text-gray-300">Use Spotlight</label>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="spotlightcheckmark" class="sr-only peer">
+            <div class="w-14 h-8 bg-gray-600 peer-focus:ring-2 peer-focus:ring-purple-500 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-green-500"></div>
+          </label>
+        </div>
         <p class="text-gray-500 text-sm">
           Press '/' to focus the search bar. Privacy-friendly DuckDuckGo is the default.
+          Spotlight keeps the bar off screen until you press '/', then opens it over the
+          dashboard - press Esc to dismiss it.
         </p>
       </div>
     </details>
@@ -813,6 +822,22 @@ function populateWeatherLocationInput() {
 }
 
 /**
+ * Greys out the Spotlight toggle while the search bar itself is turned off,
+ * since Spotlight is only a way of showing that same search bar.
+ */
+function updateSpotlightRowState() {
+  const row = document.getElementById('spotlight-row');
+  const checkbox = document.getElementById('spotlightcheckmark');
+  const searchCheckbox = document.getElementById('searchcheckmark');
+  if (!row || !checkbox || !searchCheckbox) return;
+
+  const enabled = searchCheckbox.checked;
+  checkbox.disabled = !enabled;
+  row.classList.toggle('opacity-50', !enabled);
+  row.classList.toggle('pointer-events-none', !enabled);
+}
+
+/**
  * Updates the settings modal to show current settings values
  * Called after the modal content is inserted into the DOM
  */
@@ -839,6 +864,8 @@ function populateSettingsValues() {
     document.getElementById('searchcheckmark').checked = true;
   }
   document.getElementById('searchengine').value = user_settings.search_engine || 'duckduckgo';
+  document.getElementById('spotlightcheckmark').checked = user_settings.use_spotlight === true;
+  updateSpotlightRowState();
 
   // Pomodoro settings
   if (user_settings.show_pomodoro !== false) {
@@ -1025,6 +1052,13 @@ function setupSettingsListeners() {
   document.addEventListener('change', (e) => {
     if (e.target.id === 'bookmarkscheckmark') {
       updateSettingsURLInput();
+    }
+  });
+
+  // Keep the Spotlight toggle in step with the search bar toggle above it
+  document.addEventListener('change', (e) => {
+    if (e.target.id === 'searchcheckmark') {
+      updateSpotlightRowState();
     }
   });
 

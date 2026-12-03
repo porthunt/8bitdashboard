@@ -480,7 +480,7 @@ function helpModelContent() {
                 <li><strong>Navigation:</strong> Use <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">Left</kbd> / <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">Right</kbd> arrows to change backgrounds.</li>
                 <li><strong>Randomize:</strong> Press <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">\`</kbd> (backtick) for a random background.</li>
                 <li><strong>Shortcuts:</strong> Press keys like <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">g</kbd> (Github), <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">r</kbd> (Reddit), etc. Customize them in Settings!</li>
-                <li><strong>Search:</strong> Press <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">/</kbd> to focus the search bar.</li>
+                <li><strong>Search:</strong> Press <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">/</kbd> ${user_settings && user_settings.use_spotlight ? 'to open Spotlight, then <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">Esc</kbd> to dismiss it.' : 'to focus the search bar.'}</li>
                  <li><strong>Gallery:</strong> Click the folder icon on the left to browse/search all art.</li>
             </ul>
         </div>
@@ -731,6 +731,7 @@ async function saveBTN() {
   // Search settings
   user_settings.show_search = document.getElementById("searchcheckmark").checked;
   user_settings.search_engine = document.getElementById("searchengine").value;
+  user_settings.use_spotlight = document.getElementById("spotlightcheckmark").checked;
 
   // Pomodoro settings
   user_settings.show_pomodoro = document.getElementById("pomodorocheckmark").checked;
@@ -1714,6 +1715,12 @@ function upgradeUserSettings(version, user_settings) {
     user_settings.weather_show_city = false;
 
     user_settings.version = 2.0;
+  } else if (version == 2.0) {
+    // Upgrade to 2.1
+    // Spotlight search (false = the search bar stays on screen, as before)
+    user_settings.use_spotlight = false;
+
+    user_settings.version = 2.1;
   }
   return user_settings;
 }

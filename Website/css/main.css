@@ -547,6 +547,64 @@ Thanks to https://stackoverflow.com/questions/58159123/how-to-replay-this-css-an
   }
 }
 
+/* Spotlight search overlay */
+#search-container.spotlight-open {
+  position: fixed;
+  inset: 0;
+  /* Above the settings/help modal (15) and the background touch targets (10),
+     below the gallery (9999), which can't be open at the same time anyway */
+  z-index: 16;
+  display: flex;
+  justify-content: center;
+  /* Sit in the upper third, the way macOS Spotlight does */
+  align-items: flex-start;
+  padding-top: 28vh;
+  margin: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  /* Only the backdrop fades - scaling it here would drag the blur layer with it */
+  animation: spotlight-fade 0.15s ease-out;
+}
+
+#search-container.spotlight-open #search-form {
+  animation: spotlight-pop 0.15s ease-out;
+}
+
+#search-container.spotlight-open #search-input {
+  width: min(90vw, 40em);
+  font-size: 1.25em;
+  padding: 0.75em 1em;
+  /* The inline bar centres its text, which reads oddly across a bar this wide */
+  text-align: left;
+}
+
+@keyframes spotlight-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spotlight-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #search-container.spotlight-open #search-form {
+    animation: spotlight-fade 0.15s ease-out;
+  }
+}
+
 /* Dashboard Effects Layer */
 .fx-layer {
   position: fixed;
