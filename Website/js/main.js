@@ -747,6 +747,10 @@ async function saveBTN() {
   user_settings.show_notepad = document.getElementById("notepadcheckmark").checked;
 
   // Layout settings
+  const positionInput = document.getElementById("dashboardposition");
+  user_settings.dashboard_position = positionInput
+    ? positionInput.value
+    : default_dashboard_position;
   user_settings.autohide_footer = document.getElementById(
     "footerautohidecheckmark"
   ).checked;
@@ -818,6 +822,31 @@ function updateCRTEffect() {
     crtOverlay.classList.remove('active');
     document.body.classList.remove('fx-enabled');
   }
+}
+
+/**
+ * Moves the dashboard content block to one of the nine screen positions.
+ * Called with no argument it re-applies the saved setting, which is how the
+ * settings modal's live preview gets reverted when the user closes without
+ * saving.
+ * @param {string} [position] - One of dashboard_positions
+ */
+function applyDashboardPosition(position) {
+  const showcase = document.getElementById("showcase");
+  if (!showcase) return;
+
+  const requested =
+    position !== undefined
+      ? position
+      : user_settings && user_settings.dashboard_position;
+  // An unknown value - hand-edited storage, or a share URL from an older save -
+  // falls back to centred, which is also the plain #showcase rule
+  const chosen = dashboard_positions.includes(requested)
+    ? requested
+    : default_dashboard_position;
+
+  dashboard_positions.forEach((p) => showcase.classList.remove("pos-" + p));
+  showcase.classList.add("pos-" + chosen);
 }
 
 /**
@@ -936,6 +965,9 @@ function applyUserSettings() {
   //Greetings Font Size
   tmp_font_size = user_settings.greetingfontsize * default_greeting_font_size;
   document.getElementById("greeting").style.fontSize = tmp_font_size + "em";
+
+  //Dashboard position
+  applyDashboardPosition();
 
   //Footer auto-hide
   updateFooterAutoHide();
@@ -1141,8 +1173,8 @@ function setUpModal() {
   // When the user clicks anywhere outside of the modal, close it
   window.onclick = function (event) {
     if (event.target == modal) {
-      modal.style.display = "none";
-      modal_active = false;
+      // Through closemodel(), so an unsaved preview is reverted like any other close
+      closemodel();
     }
   };
 }
@@ -1339,6 +1371,8 @@ function closemodel() {
   modal_active = false;
   // Revert background filters to saved settings in case the user played around but didn't save
   backgroundfilters(true);
+  // Same for a position previewed in the picker but never saved
+  applyDashboardPosition();
 }
 
 //Opens a link!
@@ -1582,10 +1616,15 @@ function setupUserSettings() {
       }
 
       if (url_settings_failed) {
-        tmp_settings.users_shortcuts.map((x) => {
-          user_shortcut_map.set(x.name, x.value);
-          user_settings = tmp_settings;
-        });
+        //Outside the loop below: a user with no saved shortcuts would otherwise
+        //never get their settings assigned, and everything downstream reads null
+        user_settings = tmp_settings;
+
+        if (Array.isArray(tmp_settings.users_shortcuts)) {
+          tmp_settings.users_shortcuts.map((x) => {
+            user_shortcut_map.set(x.name, x.value);
+          });
+        }
       } else {
         //If we are using the settings, call this function
         //This function will remap the user_shortcuts for us! User shortcuts could be null so don't assume
@@ -1740,10 +1779,16 @@ function upgradeUserSettings(version, user_settings) {
     user_settings.version = 2.2;
   } else if (version == 2.2) {
     // Upgrade to 2.3
+    // Where the dashboard sits on screen ("middle-center" = centred, as before)
+    user_settings.dashboard_position = "middle-center";
+
+    user_settings.version = 2.3;
+  } else if (version == 2.3) {
+    // Upgrade to 2.4
     // Auto-hide footer (false = the footer stays on screen, as before)
     user_settings.autohide_footer = false;
 
-    user_settings.version = 2.3;
+    user_settings.version = 2.4;
   }
   return user_settings;
 }

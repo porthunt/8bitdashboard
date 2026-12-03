@@ -10,7 +10,21 @@ let first_run = true;
 const local_storage_supported = typeof Storage !== "undefined";
 const default_clock_font_size = 4;
 const default_greeting_font_size = 2;
-const app_save_version = 2.3;
+const default_dashboard_position = "middle-center";
+// Where the dashboard content block sits, as "<vertical>-<horizontal>".
+// The order is the reading order of the 3x3 picker in Settings.
+const dashboard_positions = [
+  "top-left",
+  "top-center",
+  "top-right",
+  "middle-left",
+  "middle-center",
+  "middle-right",
+  "bottom-left",
+  "bottom-center",
+  "bottom-right",
+];
+const app_save_version = 2.4;
 const app_version_num = 2;
 let auto_change_background_active = false;
 let auto_change_background_time = 0;
@@ -82,6 +96,8 @@ const UserSettings = class {
     use_spotlight = false,
     // Open search results in a new tab instead of leaving the dashboard
     search_new_tab = false,
+    // Where the dashboard sits on screen ("middle-center" = centred, as before)
+    dashboard_position = default_dashboard_position,
     // Keep the footer off screen until the dot at the bottom is hovered
     autohide_footer = false,
   ) {
@@ -146,6 +162,8 @@ const UserSettings = class {
     this.use_spotlight = use_spotlight;
     // Open search results in a new tab
     this.search_new_tab = search_new_tab;
+    // Where the dashboard sits on screen
+    this.dashboard_position = dashboard_position;
     // Hide the footer behind the dot at the bottom of the screen
     this.autohide_footer = autohide_footer;
   }

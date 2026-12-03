@@ -32,13 +32,34 @@ body {
 }
 
 #showcase {
-  height: 100vh;
+  /* border-box so the padding the off-centre positions add stays inside the
+     viewport instead of pushing the page out into a scrollbar */
+  box-sizing: border-box;
+  /* min-height, not height: at the top and bottom positions tall content grows
+     the section and stays scrollable instead of spilling out of it */
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   text-align: center;
   padding: 0 1em;
+}
+
+/*
+The side touch targets (z-index 10) are painted over #showcase, so anything
+clickable inside it has to sit above them - otherwise a click on the search box
+or a pomodoro button just changes the background. Only the interactive widgets
+are raised; the clock, greeting and weather stay below, so clicking the artwork
+behind them still navigates.
+#showcase itself deliberately stays unpositioned: a stacking context here would
+trap the Spotlight overlay (z-index 16) inside it, underneath the modal (15).
+ */
+#search-container,
+#pomodoro-container,
+#notepad-container {
+  position: relative;
+  z-index: 11;
 }
 
 #author {
@@ -471,6 +492,72 @@ Touch Targets for mobile devices
   width: 40%;
   height: 80%;
   z-index: 10;
+}
+
+/*
+Dashboard position. Nine positions as a flex main/cross axis pair, applied as a
+single class on #showcase by applyDashboardPosition().
+Only above the mobile breakpoint - the same 700px the utility nav uses: on a
+narrow screen a corner position would collide with the fixed chrome, so the
+dashboard stays centred there. "middle-center" needs no rule at all, since it is
+the plain #showcase rule - which also means a missing or corrupted value renders
+exactly as the dashboard always has.
+ */
+@media only screen and (min-width: 701px) {
+  #showcase.pos-top-left,
+  #showcase.pos-top-center,
+  #showcase.pos-top-right {
+    justify-content: flex-start;
+    /* Just enough to stop the clock hugging the edge of the screen */
+    padding-top: 1.5em;
+  }
+
+  #showcase.pos-bottom-left,
+  #showcase.pos-bottom-center,
+  #showcase.pos-bottom-right {
+    justify-content: flex-end;
+    /* "safe" keeps overflowing content reachable; browsers without it fall
+       back to the plain value on the line above */
+    justify-content: safe flex-end;
+    /* Clears #author and #utility-nav, both pinned at bottom: 1em */
+    padding-bottom: 3.5em;
+  }
+
+  #showcase.pos-top-left,
+  #showcase.pos-middle-left,
+  #showcase.pos-bottom-left {
+    align-items: flex-start;
+    /* align-items only shrink-wraps each child; without this the greeting and
+       weather lines stay centred inside a left-flushed block */
+    text-align: left;
+  }
+
+  #showcase.pos-top-right,
+  #showcase.pos-middle-right,
+  #showcase.pos-bottom-right {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  /* These two centre their own children (Tailwind items-center in index.html),
+     so their buttons need pointing at the same edge as the rest of the block */
+  #showcase.pos-top-left #pomodoro-container,
+  #showcase.pos-middle-left #pomodoro-container,
+  #showcase.pos-bottom-left #pomodoro-container,
+  #showcase.pos-top-left #notepad-container,
+  #showcase.pos-middle-left #notepad-container,
+  #showcase.pos-bottom-left #notepad-container {
+    align-items: flex-start;
+  }
+
+  #showcase.pos-top-right #pomodoro-container,
+  #showcase.pos-middle-right #pomodoro-container,
+  #showcase.pos-bottom-right #pomodoro-container,
+  #showcase.pos-top-right #notepad-container,
+  #showcase.pos-middle-right #notepad-container,
+  #showcase.pos-bottom-right #notepad-container {
+    align-items: flex-end;
+  }
 }
 
 /*
