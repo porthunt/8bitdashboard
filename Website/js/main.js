@@ -754,6 +754,8 @@ async function saveBTN() {
   user_settings.autohide_footer = document.getElementById(
     "footerautohidecheckmark"
   ).checked;
+  const fontSelect = document.getElementById("fontfamily");
+  user_settings.font_family = fontSelect ? fontSelect.value : default_font;
 
   // Shortcut settings
   user_settings.open_shortcuts_new_tab = document.getElementById(
@@ -847,6 +849,27 @@ function applyDashboardPosition(position) {
 
   dashboard_positions.forEach((p) => showcase.classList.remove("pos-" + p));
   showcase.classList.add("pos-" + chosen);
+}
+
+/**
+ * Sets the typeface for the whole app - the dashboard, the gallery and the
+ * modals alike - by rewriting the --dashboard-font variable every stylesheet
+ * reads from.
+ * Called with no argument it re-applies the saved setting, which is how the
+ * settings modal's live preview gets reverted when the user closes without
+ * saving.
+ * @param {string} [font] - One of font_options' ids
+ */
+function applyFontFamily(font) {
+  const requested =
+    font !== undefined ? font : user_settings && user_settings.font_family;
+  // An unknown value - hand-edited storage, or a share URL from an older save -
+  // falls back to the pixel font, which is also what :root declares
+  const chosen =
+    font_options.find((f) => f.id === requested) ||
+    font_options.find((f) => f.id === default_font);
+
+  document.documentElement.style.setProperty("--dashboard-font", chosen.stack);
 }
 
 /**
@@ -968,6 +991,9 @@ function applyUserSettings() {
 
   //Dashboard position
   applyDashboardPosition();
+
+  //Font
+  applyFontFamily();
 
   //Footer auto-hide
   updateFooterAutoHide();
@@ -1373,6 +1399,8 @@ function closemodel() {
   backgroundfilters(true);
   // Same for a position previewed in the picker but never saved
   applyDashboardPosition();
+  // ...and for a font previewed in the dropdown
+  applyFontFamily();
 }
 
 //Opens a link!
@@ -1789,6 +1817,12 @@ function upgradeUserSettings(version, user_settings) {
     user_settings.autohide_footer = false;
 
     user_settings.version = 2.4;
+  } else if (version == 2.4) {
+    // Upgrade to 2.5
+    // Font ("minecraft" = the pixel font the dashboard has always used)
+    user_settings.font_family = "minecraft";
+
+    user_settings.version = 2.5;
   }
   return user_settings;
 }

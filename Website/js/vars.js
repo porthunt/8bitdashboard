@@ -24,7 +24,51 @@ const dashboard_positions = [
   "bottom-center",
   "bottom-right",
 ];
-const app_save_version = 2.4;
+const default_font = "minecraft";
+// The fonts the picker in Settings offers, in the order they appear there.
+// `stack` goes straight into the --dashboard-font custom property, so each one
+// ends with a generic family the browser is guaranteed to have.
+// The first seven are bundled under font/; the rest are whatever the device
+// already has. A bundled font is only downloaded once something on screen is
+// actually set in it, so the list costs nothing until it is picked. Adding one here is all the picker needs - plus an @font-face in
+// main.css if it is a file rather than a system family.
+const font_options = [
+  {
+    id: "minecraft",
+    label: "Minecraft (default)",
+    stack: "minecraft, monospace",
+  },
+  {
+    id: "pressstart",
+    label: "Press Start 2P",
+    stack: "'Press Start 2P', monospace",
+  },
+  { id: "vt323", label: "VT323", stack: "'VT323', monospace" },
+  { id: "silkscreen", label: "Silkscreen", stack: "'Silkscreen', monospace" },
+  {
+    id: "pixelify",
+    label: "Pixelify Sans",
+    stack: "'Pixelify Sans', monospace",
+  },
+  {
+    id: "dotgothic",
+    label: "DotGothic16",
+    stack: "'DotGothic16', monospace",
+  },
+  { id: "jersey10", label: "Jersey 10", stack: "'Jersey 10', monospace" },
+  {
+    id: "sans",
+    label: "System Sans",
+    stack: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  },
+  { id: "serif", label: "Serif", stack: "Georgia, 'Times New Roman', serif" },
+  {
+    id: "mono",
+    label: "Monospace",
+    stack: "ui-monospace, SFMono-Regular, Consolas, monospace",
+  },
+];
+const app_save_version = 2.5;
 const app_version_num = 2;
 let auto_change_background_active = false;
 let auto_change_background_time = 0;
@@ -100,6 +144,8 @@ const UserSettings = class {
     dashboard_position = default_dashboard_position,
     // Keep the footer off screen until the bottom edge is hovered
     autohide_footer = false,
+    // The typeface for the whole app ("minecraft" = the pixel font, as before)
+    font_family = default_font,
   ) {
     this.version = save_version;
     this.random_seek = random_seek;
@@ -166,6 +212,8 @@ const UserSettings = class {
     this.dashboard_position = dashboard_position;
     // Hide the footer until the pointer reaches the bottom of the screen
     this.autohide_footer = autohide_footer;
+    // The typeface for the whole app
+    this.font_family = font_family;
   }
 };
 
