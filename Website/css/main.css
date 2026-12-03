@@ -666,6 +666,77 @@ exactly as the dashboard always has.
 }
 
 /*
+The widgets below are rows of controls, not lines of prose, so they keep their own
+alignment whatever text-align the dashboard position inherits down to them. Outside
+the media query on purpose: #showcase is text-align:center at every position, so the
+centred and mobile layouts need this just as much as the off-centre ones.
+
+The to-do panel is a card - a checkbox, the task, a delete button - and without this
+the task text drifts to the far side of its flex-1 span, away from the checkbox it
+belongs to. Pinning the panel rather than each element also covers the text field,
+which inherits text-align in some browsers and not others.
+ */
+#notepad-panel {
+  text-align: left;
+}
+
+/*
+The task field is a flex item with flex-basis 0, but a flex item's automatic
+minimum size stops it shrinking past its intrinsic width - for an <input> that
+is its size="20" attribute, which in a pixel font is wider than the whole panel.
+The field therefore refused to give ground and shoved the + button out over the
+panel's rounded edge. min-width:0 lets it shrink to whatever is left instead.
+ */
+#notepad-input {
+  min-width: 0;
+}
+
+/*
+The + is drawn as two bars rather than set as a character. The glyph's ink sits
+off-centre inside its own advance box - minecraft renders it 2.5px low - and CSS
+centring cannot help, because it centres the text box the ink is already crooked
+inside. The offset differs per typeface (Press Start 2P puts it 1.5px high,
+DotGothic16 2px low), so bars are what keeps this right whatever font the
+dashboard is set to. They land dead centre either way, and hold the button at
+one width instead of letting it resize with the typeface. font-size:0 hides
+the "+" text node while leaving it as the button's name for screen readers.
+ */
+#notepad-add {
+  flex: none;
+  width: 2rem;
+  padding: 0;
+  font-size: 0;
+  line-height: 0;
+  position: relative;
+}
+
+#notepad-add::before,
+#notepad-add::after {
+  content: "";
+  position: absolute;
+  /* inset + auto margins centre the bar exactly, on whole pixels */
+  inset: 0;
+  margin: auto;
+  background: currentColor;
+}
+
+#notepad-add::before {
+  width: 0.75rem;
+  height: 2px;
+}
+
+#notepad-add::after {
+  width: 2px;
+  height: 0.75rem;
+}
+
+/* The search bar reads oddly with its text anywhere but the left across a bar this
+   wide - the same reason Spotlight mode has always left-aligned it */
+#search-input {
+  text-align: left;
+}
+
+/*
 Filters and colors
  */
 
@@ -864,8 +935,6 @@ Thanks to https://stackoverflow.com/questions/58159123/how-to-replay-this-css-an
   width: min(90vw, 40em);
   font-size: 1.25em;
   padding: 0.75em 1em;
-  /* The inline bar centres its text, which reads oddly across a bar this wide */
-  text-align: left;
 }
 
 @keyframes spotlight-fade {
