@@ -10,7 +10,7 @@ let first_run = true;
 const local_storage_supported = typeof Storage !== "undefined";
 const default_clock_font_size = 4;
 const default_greeting_font_size = 2;
-const app_save_version = 1.6;
+const app_save_version = 1.7;
 const app_version_num = 2;
 let auto_change_background_active = false;
 let auto_change_background_time = 0;
@@ -70,6 +70,8 @@ const UserSettings = class {
     crt_opacity = 100,
     // Mouse click navigation (for Pi touchscreens)
     mouseClickNavigation = false,
+    // Clock timezone ("" = follow the system/device timezone)
+    timezone = "",
   ) {
     this.version = save_version;
     this.random_seek = random_seek;
@@ -120,6 +122,8 @@ const UserSettings = class {
     this.crt_opacity = crt_opacity;
     // Mouse click navigation
     this.mouseClickNavigation = mouseClickNavigation;
+    // Clock timezone
+    this.timezone = timezone;
   }
 };
 

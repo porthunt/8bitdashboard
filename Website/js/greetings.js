@@ -85,8 +85,7 @@ function generateNum(max, min = 0) {
 
 //Sets greeting to something from the above greetings
 function setGreeting() {
-  let time = new Date();
-  let hour = time.getHours();
+  let hour = getActiveHour();
   let greeting;
   if (hour >= 6 && hour <= 11) {
     greeting = morning_greetings[generateNum(morning_greetings.length)];
@@ -104,8 +103,7 @@ function setGreeting() {
 function timeToChangeGreeting(setGreetingvar = false) {
   let greeting = document.getElementById("greeting").innerText;
   let result = false;
-  let time = new Date();
-  let hour = time.getHours();
+  let hour = getActiveHour();
 
   if (hour >= 6 && hour <= 11) {
     result = !morning_greetings.includes(greeting);

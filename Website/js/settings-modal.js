@@ -94,6 +94,16 @@ function buildClockSection() {
           </label>
         </div>
         <div class="flex items-center justify-between">
+          <label for="clocktimezone" class="text-gray-300">Timezone</label>
+          <input type="text" id="clocktimezone" list="timezone-datalist" placeholder="Auto (System)" autocomplete="off"
+                 class="w-56 px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:ring-2 focus:ring-purple-500">
+          <datalist id="timezone-datalist"></datalist>
+        </div>
+        <p id="clocktimezone-error" class="text-red-400 text-sm hidden"></p>
+        <p class="text-gray-500 text-sm">
+          Leave empty to follow this device's clock. Start typing a city, e.g. 'Amsterdam'.
+        </p>
+        <div class="flex items-center justify-between">
           <label for="clockfontsize" class="text-gray-300">Clock Size</label>
           <input type="number" id="clockfontsize" min="0.5" max="3" step="0.1" value="1" 
                  class="w-20 px-2 py-2 bg-gray-700 border border-gray-600 rounded text-white text-center focus:ring-2 focus:ring-purple-500">
@@ -650,6 +660,21 @@ function copySettingsURL() {
 }
 
 /**
+ * Fills the timezone datalist with every timezone the browser knows about
+ */
+function populateTimezoneDatalist() {
+  const datalist = document.getElementById('timezone-datalist');
+  if (!datalist) return;
+
+  datalist.innerHTML = '';
+  getSupportedTimeZones().forEach(zone => {
+    const option = document.createElement('option');
+    option.value = zone;
+    datalist.appendChild(option);
+  });
+}
+
+/**
  * Updates the settings modal to show current settings values
  * Called after the modal content is inserted into the DOM
  */
@@ -692,6 +717,8 @@ function populateSettingsValues() {
   if (user_settings.clock24hr) {
     document.getElementById('24hrcheckmark').checked = true;
   }
+  populateTimezoneDatalist();
+  document.getElementById('clocktimezone').value = user_settings.timezone || '';
   document.getElementById('clockfontsize').value = user_settings.clock_font_size;
 
   // Greeting settings

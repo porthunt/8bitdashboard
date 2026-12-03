@@ -529,6 +529,57 @@ function helpModelContent() {
   }
 }
 
+//Reads the timezone input, validates it and returns the timezone to save
+//Returns "" for the system timezone. Keeps the old value if the input is unknown
+function readTimeZoneInput() {
+  const input = document.getElementById("clocktimezone");
+  const error = document.getElementById("clocktimezone-error");
+  const previous = user_settings.timezone || "";
+
+  //The field is not on the page for some reason, don't touch the setting
+  if (!input) {
+    return previous;
+  }
+
+  const typed = input.value.trim();
+
+  //Empty means follow the system timezone
+  if (typed === "") {
+    if (error) {
+      error.classList.add("hidden");
+    }
+    clearTimeZoneCache();
+    return "";
+  }
+
+  //Let the user type whatever case they like, e.g. "europe/amsterdam"
+  const match = getSupportedTimeZones().find(
+    (zone) => zone.toLowerCase() === typed.toLowerCase()
+  );
+  const timezone = match || (isValidTimeZone(typed) ? typed : null);
+
+  //Unknown timezone, tell the user and keep what they had before
+  if (timezone === null) {
+    if (error) {
+      error.textContent =
+        'Unknown timezone "' +
+        typed +
+        '" - keeping ' +
+        (previous === "" ? "Auto (System)" : previous);
+      error.classList.remove("hidden");
+    }
+    input.value = previous;
+    return previous;
+  }
+
+  if (error) {
+    error.classList.add("hidden");
+  }
+  input.value = timezone;
+  clearTimeZoneCache();
+  return timezone;
+}
+
 //Saves the users settings and applies them
 function saveBTN() {
   //Loop for shortcuts
@@ -547,6 +598,7 @@ function saveBTN() {
   user_settings.clock_color = document.getElementById("clockcolor").value;
   user_settings.greeting_color = document.getElementById("greetingcolor").value;
   user_settings.clock24hr = document.getElementById("24hrcheckmark").checked;
+  user_settings.timezone = readTimeZoneInput();
   user_settings.autochangebackground = document.getElementById(
     "autochangebackgroundcheckmark"
   ).checked;
@@ -852,7 +904,9 @@ function applyUserSettings() {
 
   backgroundfilters(true);
 
+  clearTimeZoneCache();
   getSetTime();
+  timeToChangeGreeting(true);
 }
 
 /*
@@ -1554,6 +1608,12 @@ function upgradeUserSettings(version, user_settings) {
     user_settings.mouseClickNavigation = false;
 
     user_settings.version = 1.6;
+  } else if (version == 1.6) {
+    // Upgrade to 1.7
+    // Clock timezone ("" = follow the system/device timezone)
+    user_settings.timezone = "";
+
+    user_settings.version = 1.7;
   }
   return user_settings;
 }
