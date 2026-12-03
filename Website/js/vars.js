@@ -82,7 +82,7 @@ const UserSettings = class {
     use_spotlight = false,
     // Open search results in a new tab instead of leaving the dashboard
     search_new_tab = false,
-    // Keep the footer off screen until the dot at the bottom is hovered
+    // Keep the footer off screen until the bottom edge is hovered
     autohide_footer = false,
   ) {
     this.version = save_version;
@@ -146,7 +146,7 @@ const UserSettings = class {
     this.use_spotlight = use_spotlight;
     // Open search results in a new tab
     this.search_new_tab = search_new_tab;
-    // Hide the footer behind the dot at the bottom of the screen
+    // Hide the footer until the pointer reaches the bottom of the screen
     this.autohide_footer = autohide_footer;
   }
 };

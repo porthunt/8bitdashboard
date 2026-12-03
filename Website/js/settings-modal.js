@@ -637,8 +637,9 @@ function buildLayoutSection() {
           </label>
         </div>
         <p class="text-gray-500 text-sm">
-          Keeps the site links and the artist credit off screen until you hover the dot at
-          the bottom of the screen - tap it on a touch screen. Off means they stay visible.
+          Keeps the site links and the artist credit off screen until you move the pointer
+          to the bottom of the screen - tap the dot on a touch screen. Off means they stay
+          visible.
         </p>
       </div>
     </details>

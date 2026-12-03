@@ -483,7 +483,7 @@ function helpModelContent() {
                 <li><strong>Shortcuts:</strong> Press keys like <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">g</kbd> (Github), <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">r</kbd> (Reddit), etc. Customize them in Settings!</li>
                 <li><strong>Search:</strong> Press <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">/</kbd> ${user_settings && user_settings.use_spotlight ? 'to open Spotlight, then <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">Esc</kbd> to dismiss it.' : 'to focus the search bar.'}</li>
                  <li><strong>Gallery:</strong> Click the folder icon on the left to browse/search all art.</li>
-                 ${user_settings && user_settings.autohide_footer ? '<li><strong>Site links:</strong> Hover the dot at the bottom of the screen to bring Gallery, Settings, Help and Discord back up.</li>' : ''}
+                 ${user_settings && user_settings.autohide_footer ? '<li><strong>Site links:</strong> Move the pointer to the bottom of the screen to bring Gallery, Settings, Help and Discord back up.</li>' : ''}
             </ul>
         </div>
 
