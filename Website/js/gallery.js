@@ -190,6 +190,23 @@ class GallerySystem {
              this.currentPage++;
              this.renderBatch();
         });
+
+        // Escape closes the topmost gallery layer, so one press never closes two
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+
+            const playlistModal = document.getElementById('add-to-playlist-modal');
+            if (playlistModal && playlistModal.style.display === 'block') {
+                playlistModal.style.display = 'none';
+                return;
+            }
+            if (!this.isOpen) return;
+            if (this.sidebarOpen) {
+                this.closeSidebar();
+                return;
+            }
+            this.close();
+        });
     }
 
     toggleSidebar() {

@@ -225,12 +225,15 @@ body.footer-autohide.footer-revealed #footer-dot {
   display: none; /* Hidden by default */
   position: fixed; /* Stay in place */
   z-index: 15; /* Sit on top */
-  padding-top: 100px; /* Location of the box */
   left: 0;
   top: 0;
   width: 100%; /* Full width */
   height: 100%; /* Full height */
-  overflow: auto; /* Enable scroll if needed */
+  /* Was padding-top:100px + overflow:auto, which made the backdrop itself the
+     tallest scroller and drew a native bar down the viewport edge */
+  padding: 4vh 0;
+  box-sizing: border-box;
+  overflow: hidden;
   background-color: rgb(0, 0, 0); /* Fallback color */
   background-color: rgba(0, 0, 0, 0.3); /* Black w/ opacity */
 }
@@ -241,30 +244,67 @@ body.footer-autohide.footer-revealed #footer-dot {
   padding: 20px;
   width: 95%;
   max-width: 900px;
+  box-sizing: border-box;
+  max-height: 100%;
+  overflow-y: auto;
 }
 
+/* #modaltext is the clipping box; its single child panel is the one scroller,
+   so the scrollbar hugs the rounded panel instead of floating on the backdrop.
+   Kept block-level on .modal-content above, because the playlist dialog has a
+   direct .close child that relies on float:right. */
 #modaltext {
-  overflow: auto;
-  max-height: 85vh;
+  max-height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
-/* Custom scrollbar for modal */
-#modaltext::-webkit-scrollbar {
-  width: 8px;
+#modaltext > .modal-panel {
+  min-height: 0;
+  overflow-y: auto;
 }
 
-#modaltext::-webkit-scrollbar-track {
-  background: #1f2937;
-  border-radius: 4px;
+/* Firefox ignores ::-webkit-scrollbar, so it gets the standard properties -
+   and only it. Chrome supports both, but setting either standard property
+   there makes it drop the ::-webkit-scrollbar rules below, losing the bevel. */
+@supports not selector(::-webkit-scrollbar) {
+  #modaltext > .modal-panel {
+    scrollbar-width: auto;
+    scrollbar-color: #a855f7 #111827;
+  }
 }
 
-#modaltext::-webkit-scrollbar-thumb {
-  background: #4b5563;
-  border-radius: 4px;
+/* Chunky 8-bit scrollbar for the modal panel */
+#modaltext > .modal-panel::-webkit-scrollbar {
+  width: 14px;
+  /* height, so a horizontal bar matches - the shortcut rows overflow sideways
+     on a narrow window */
+  height: 14px;
 }
 
-#modaltext::-webkit-scrollbar-thumb:hover {
-  background: #6b7280;
+#modaltext > .modal-panel::-webkit-scrollbar-track {
+  background: #111827;
+}
+
+/* Where the two bars meet; left unstyled it is a bright native square */
+#modaltext > .modal-panel::-webkit-scrollbar-corner {
+  background: #111827;
+}
+
+#modaltext > .modal-panel::-webkit-scrollbar-thumb {
+  background: #a855f7;
+  /* Pixel bevel: lit top-left, shadowed bottom-right */
+  box-shadow: inset 2px 2px 0 #d8b4fe, inset -2px -2px 0 #6b21a8;
+}
+
+#modaltext > .modal-panel::-webkit-scrollbar-thumb:hover {
+  background: #c084fc;
+}
+
+/* No arrow buttons - they never read as pixel art */
+#modaltext > .modal-panel::-webkit-scrollbar-button {
+  display: none;
 }
 
 /* The Close Button */

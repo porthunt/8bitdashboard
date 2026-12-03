@@ -455,7 +455,7 @@ function copyURL() {
 //Inserts the info to the help model
 function helpModelContent() {
   document.getElementById("modaltext").innerHTML = `
-    <div class="bg-gray-900 text-gray-100 p-6 rounded-2xl w-full max-w-5xl mx-auto shadow-2xl border border-gray-700 font-minecraft max-h-[90vh] overflow-y-auto">
+    <div class="modal-panel bg-gray-900 text-gray-100 p-6 rounded-2xl w-full max-w-5xl mx-auto shadow-2xl border border-gray-700 font-minecraft">
       <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-700">
         <h2 class="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">ℹ️ About & Help</h2>
         <button class="close text-3xl text-gray-400 hover:text-white transition-colors leading-none" onclick="closemodel()">&times;</button>
@@ -1177,6 +1177,17 @@ function setUpModal() {
       closemodel();
     }
   };
+
+  // Escape closes the modal, through closemodel() so unsaved previews revert
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!modal_active) return;
+    // A jscolor picker open over the modal owns Escape first. jscolor listens
+    // on keyup, so without this the modal would close out from under it.
+    const picker = document.querySelector(".jscolor-picker-wrap");
+    if (picker && picker.offsetParent !== null) return;
+    closemodel();
+  });
 }
 
 //Returns a random Image url

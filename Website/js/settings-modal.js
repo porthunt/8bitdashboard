@@ -700,7 +700,7 @@ function buildLayoutSection() {
  */
 function buildSettingsModalContent() {
   return `
-    <div class="bg-gray-900 text-gray-100 p-6 rounded-2xl w-full max-w-6xl mx-auto shadow-2xl border border-gray-700 font-minecraft max-h-[95vh] overflow-y-auto">
+    <div class="modal-panel bg-gray-900 text-gray-100 p-6 rounded-2xl w-full max-w-6xl mx-auto shadow-2xl border border-gray-700 font-minecraft">
       <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-700">
         <h2 class="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">⚙️ Settings</h2>
         <button class="close text-3xl text-gray-400 hover:text-white transition-colors leading-none">&times;</button>
