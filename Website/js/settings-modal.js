@@ -616,6 +616,73 @@ function buildSharingSection() {
 }
 
 /**
+ * Human labels for the nine dashboard positions, used for the picker's
+ * tooltips and the caption under the label.
+ */
+const dashboard_position_labels = {
+  "top-left": "Top left",
+  "top-center": "Top center",
+  "top-right": "Top right",
+  "middle-left": "Middle left",
+  "middle-center": "Center",
+  "middle-right": "Middle right",
+  "bottom-left": "Bottom left",
+  "bottom-center": "Bottom center",
+  "bottom-right": "Bottom right",
+};
+
+/**
+ * Builds one cell of the 3x3 dashboard position picker
+ * @param {string} position - One of dashboard_positions
+ * @returns {string} HTML string
+ */
+function buildPositionCell(position) {
+  const label = dashboard_position_labels[position];
+  return `
+    <button type="button" role="radio" aria-checked="false"
+            class="position-cell aspect-square flex items-center justify-center bg-gray-700 border border-gray-600 rounded transition-colors hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500"
+            data-position="${escapeHtml(position)}"
+            title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">
+      <span class="position-dot w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+    </button>
+  `;
+}
+
+/**
+ * Builds the layout settings section
+ * @returns {string} HTML string
+ */
+function buildLayoutSection() {
+  return `
+    <details class="group">
+      <summary class="flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-700 cursor-pointer rounded-lg transition-colors">
+        <span class="text-lg font-semibold">📐 Layout</span>
+        <svg class="w-5 h-5 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+        </svg>
+      </summary>
+      <div class="p-4 bg-gray-800/50 rounded-b-lg mt-1 space-y-4">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <label class="text-gray-300 block">Dashboard Position</label>
+            <p id="position-label" class="text-purple-400 text-sm font-mono mt-1">Center</p>
+          </div>
+          <div id="position-grid" role="radiogroup" aria-label="Dashboard position"
+               class="grid grid-cols-3 gap-1 w-28 p-1 bg-gray-900/60 border border-gray-600 rounded">
+            ${dashboard_positions.map(buildPositionCell).join('')}
+          </div>
+        </div>
+        <input type="hidden" id="dashboardposition" value="${escapeHtml(default_dashboard_position)}">
+        <p class="text-gray-500 text-sm">
+          Pick where the clock, greeting and widgets sit on screen. On narrow screens
+          the dashboard stays centered, so nothing gets pushed off the edge.
+        </p>
+      </div>
+    </details>
+  `;
+}
+
+/**
  * Builds the complete settings modal content
  * @returns {string} HTML string
  */
@@ -634,6 +701,7 @@ function buildSettingsModalContent() {
         ${buildWeatherSection()}
         ${buildClockSection()}
         ${buildGreetingSection()}
+        ${buildLayoutSection()}
         ${buildBackgroundSection()}
         ${buildFiltersSection()}
         ${buildAccessibilitySection()}
@@ -846,6 +914,40 @@ function updateSpotlightRowState() {
 }
 
 /**
+ * Shows a position as the selected cell of the 3x3 picker and records it in the
+ * hidden input that saveBTN() reads.
+ * @param {string} position - One of dashboard_positions
+ */
+function setDashboardPositionSelection(position) {
+  const grid = document.getElementById('position-grid');
+  const input = document.getElementById('dashboardposition');
+  if (!grid || !input) return;
+
+  const chosen = dashboard_positions.includes(position)
+    ? position
+    : default_dashboard_position;
+
+  input.value = chosen;
+
+  grid.querySelectorAll('.position-cell').forEach((cell) => {
+    const selected = cell.dataset.position === chosen;
+    cell.setAttribute('aria-checked', selected ? 'true' : 'false');
+    cell.classList.toggle('bg-purple-600', selected);
+    cell.classList.toggle('border-purple-400', selected);
+    cell.classList.toggle('bg-gray-700', !selected);
+    cell.classList.toggle('border-gray-600', !selected);
+    const dot = cell.querySelector('.position-dot');
+    if (dot) {
+      dot.classList.toggle('bg-white', selected);
+      dot.classList.toggle('bg-gray-400', !selected);
+    }
+  });
+
+  const caption = document.getElementById('position-label');
+  if (caption) caption.textContent = dashboard_position_labels[chosen];
+}
+
+/**
  * Updates the settings modal to show current settings values
  * Called after the modal content is inserted into the DOM
  */
@@ -987,7 +1089,12 @@ function populateSettingsValues() {
   const autoChangeCheck = document.getElementById('autochangebackgroundcheckmark');
   const autoChangeRow = document.getElementById('autochange-minutes-row');
   autoChangeRow.style.display = autoChangeCheck.checked ? 'flex' : 'none';
-  
+
+  // Layout settings
+  setDashboardPositionSelection(
+    user_settings.dashboard_position || default_dashboard_position
+  );
+
   // Sharing URL update
   updateSettingsURLInput();
 }
@@ -997,6 +1104,18 @@ function populateSettingsValues() {
  * This should only be called once when the app starts.
  */
 function setupSettingsListeners() {
+  // The 3x3 position picker. Delegated like everything else here, because the
+  // modal's DOM is thrown away and rebuilt on every open, which would discard a
+  // listener bound straight to the cells.
+  document.addEventListener('click', (e) => {
+    // closest(), because the click can land on the dot inside the button
+    const cell = e.target.closest && e.target.closest('.position-cell');
+    if (!cell) return;
+    setDashboardPositionSelection(cell.dataset.position);
+    // Live preview, reverted by closemodel() if the user never saves
+    applyDashboardPosition(cell.dataset.position);
+  });
+
   document.addEventListener('change', (e) => {
     if (e.target.id === 'fx-toggle') {
       document.getElementById('fx-intensity-container').style.display = e.target.checked ? 'flex' : 'none';
@@ -1098,9 +1217,9 @@ function renderNewSettingsModal() {
   
   // Setup close button
   const closeBtn = modalText.querySelector('.close');
+  // Through closemodel(), so unsaved previews are reverted like any other close
   closeBtn.onclick = () => {
-    modal.style.display = 'none';
-    modal_active = false;
+    closemodel();
   };
   
   // Populate all values
