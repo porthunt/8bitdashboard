@@ -79,6 +79,93 @@ body {
   color: #5865f2;
 }
 
+/* --- Footer auto-hide -------------------------------------------------------
+Everything below is inert until body.footer-autohide is set, so with the
+setting off the rules above are the whole story. body.footer-revealed is the
+"footer is currently up" state; js/footer.js owns both classes. */
+
+#footer-dot {
+  display: none;
+}
+
+body.footer-autohide #footer-dot {
+  /* flex, so the mark sits in the middle of the hit area rather than at its
+     top edge */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: fixed;
+  bottom: 1.25em;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 14;
+  /* Hit area wider and taller than the mark itself */
+  width: 3.5em;
+  height: 2.2em;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: opacity 0.18s ease;
+}
+
+#footer-dot::before {
+  content: "";
+  display: block;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.8);
+  animation: footer-dot-breathe 3.6s ease-in-out infinite;
+}
+
+body.footer-autohide #footer-dot:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Breathes in place: alive enough to invite a hover, without the drift of a
+   bouncing dot pulling the eye off the wallpaper */
+@keyframes footer-dot-breathe {
+  0%,
+  100% {
+    transform: scale(0.8);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+}
+
+body.footer-autohide {
+  /* How far the footer drops as it goes away. A variable because the mobile
+     bar has to compose it with its own centring translate, and because
+     reduced motion zeroes it in one place. */
+  --footer-slide: 0.75em;
+}
+
+body.footer-autohide #author,
+body.footer-autohide #utility-nav {
+  opacity: 0;
+  /* visibility, not display: it animates, and it drops the links out of the
+     tab order while they are down */
+  visibility: hidden;
+  transform: translateY(var(--footer-slide));
+  transition: opacity 0.18s ease, transform 0.18s ease,
+    visibility 0s linear 0.18s;
+}
+
+body.footer-autohide.footer-revealed #author,
+body.footer-autohide.footer-revealed #utility-nav {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
 #showcase #clock {
   font-size: 4em;
   color: white;
@@ -499,6 +586,22 @@ Filters and colors
   #gallery-opener:active {
     background: rgba(255, 255, 255, 0.15);
   }
+
+  /* The bar is centred with translateX above, so the auto-hide states have to
+     carry that along - a bare translateY would drop it half off the screen */
+  body.footer-autohide #utility-nav {
+    transform: translateX(-50%) translateY(var(--footer-slide));
+  }
+
+  body.footer-autohide.footer-revealed #utility-nav {
+    transform: translateX(-50%);
+  }
+
+  /* The full-width bar sits right on top of the dot once it is up */
+  body.footer-autohide.footer-revealed #footer-dot {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 
 @media only screen and (max-width: 420px) {
@@ -602,6 +705,16 @@ Thanks to https://stackoverflow.com/questions/58159123/how-to-replay-this-css-an
 @media (prefers-reduced-motion: reduce) {
   #search-container.spotlight-open #search-form {
     animation: spotlight-fade 0.15s ease-out;
+  }
+
+  #footer-dot::before {
+    animation: none;
+    opacity: 0.8;
+  }
+
+  /* Keep the fade, drop the slide */
+  body.footer-autohide {
+    --footer-slide: 0px;
   }
 }
 

@@ -10,7 +10,7 @@ let first_run = true;
 const local_storage_supported = typeof Storage !== "undefined";
 const default_clock_font_size = 4;
 const default_greeting_font_size = 2;
-const app_save_version = 2.2;
+const app_save_version = 2.3;
 const app_version_num = 2;
 let auto_change_background_active = false;
 let auto_change_background_time = 0;
@@ -82,6 +82,8 @@ const UserSettings = class {
     use_spotlight = false,
     // Open search results in a new tab instead of leaving the dashboard
     search_new_tab = false,
+    // Keep the footer off screen until the dot at the bottom is hovered
+    autohide_footer = false,
   ) {
     this.version = save_version;
     this.random_seek = random_seek;
@@ -144,6 +146,8 @@ const UserSettings = class {
     this.use_spotlight = use_spotlight;
     // Open search results in a new tab
     this.search_new_tab = search_new_tab;
+    // Hide the footer behind the dot at the bottom of the screen
+    this.autohide_footer = autohide_footer;
   }
 };
 

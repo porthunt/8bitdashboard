@@ -4,6 +4,7 @@ let next_random_index = -1;
 
 function main() {
   setUpModal();
+  initFooterAutoHide(); // Must be before setupUserSettings - it applies the footer setting
   setupUserSettings(); // Must be before setRandomImage - custom background check needs user_settings
   getSetTime();
   setGreeting();
@@ -482,6 +483,7 @@ function helpModelContent() {
                 <li><strong>Shortcuts:</strong> Press keys like <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">g</kbd> (Github), <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">r</kbd> (Reddit), etc. Customize them in Settings!</li>
                 <li><strong>Search:</strong> Press <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">/</kbd> ${user_settings && user_settings.use_spotlight ? 'to open Spotlight, then <kbd class="bg-gray-700 px-2 py-1 rounded text-xs border border-gray-600">Esc</kbd> to dismiss it.' : 'to focus the search bar.'}</li>
                  <li><strong>Gallery:</strong> Click the folder icon on the left to browse/search all art.</li>
+                 ${user_settings && user_settings.autohide_footer ? '<li><strong>Site links:</strong> Hover the dot at the bottom of the screen to bring Gallery, Settings, Help and Discord back up.</li>' : ''}
             </ul>
         </div>
 
@@ -744,6 +746,11 @@ async function saveBTN() {
   // Notepad settings
   user_settings.show_notepad = document.getElementById("notepadcheckmark").checked;
 
+  // Layout settings
+  user_settings.autohide_footer = document.getElementById(
+    "footerautohidecheckmark"
+  ).checked;
+
   // Shortcut settings
   user_settings.open_shortcuts_new_tab = document.getElementById(
     "shortcutsnewtabcheckmark"
@@ -929,6 +936,9 @@ function applyUserSettings() {
   //Greetings Font Size
   tmp_font_size = user_settings.greetingfontsize * default_greeting_font_size;
   document.getElementById("greeting").style.fontSize = tmp_font_size + "em";
+
+  //Footer auto-hide
+  updateFooterAutoHide();
 
   //Check if first run
     //Check if first run
@@ -1728,6 +1738,12 @@ function upgradeUserSettings(version, user_settings) {
     user_settings.search_new_tab = false;
 
     user_settings.version = 2.2;
+  } else if (version == 2.2) {
+    // Upgrade to 2.3
+    // Auto-hide footer (false = the footer stays on screen, as before)
+    user_settings.autohide_footer = false;
+
+    user_settings.version = 2.3;
   }
   return user_settings;
 }

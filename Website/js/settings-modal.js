@@ -616,6 +616,36 @@ function buildSharingSection() {
 }
 
 /**
+ * Builds the layout settings section
+ * @returns {string} HTML string
+ */
+function buildLayoutSection() {
+  return `
+    <details class="group">
+      <summary class="flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-700 cursor-pointer rounded-lg transition-colors">
+        <span class="text-lg font-semibold">📐 Layout</span>
+        <svg class="w-5 h-5 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+        </svg>
+      </summary>
+      <div class="p-4 bg-gray-800/50 rounded-b-lg mt-1 space-y-4">
+        <div class="flex items-center justify-between">
+          <label class="text-gray-300">Auto-hide Footer</label>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="footerautohidecheckmark" class="sr-only peer">
+            <div class="w-14 h-8 bg-gray-600 peer-focus:ring-2 peer-focus:ring-purple-500 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-green-500"></div>
+          </label>
+        </div>
+        <p class="text-gray-500 text-sm">
+          Keeps the site links and the artist credit off screen until you hover the dot at
+          the bottom of the screen - tap it on a touch screen. Off means they stay visible.
+        </p>
+      </div>
+    </details>
+  `;
+}
+
+/**
  * Builds the complete settings modal content
  * @returns {string} HTML string
  */
@@ -634,6 +664,7 @@ function buildSettingsModalContent() {
         ${buildWeatherSection()}
         ${buildClockSection()}
         ${buildGreetingSection()}
+        ${buildLayoutSection()}
         ${buildBackgroundSection()}
         ${buildFiltersSection()}
         ${buildAccessibilitySection()}
@@ -875,6 +906,9 @@ function populateSettingsValues() {
   document.getElementById('spotlightcheckmark').checked = user_settings.use_spotlight === true;
   document.getElementById('searchnewtabcheckmark').checked = user_settings.search_new_tab === true;
   updateSpotlightRowState();
+
+  // Layout settings
+  document.getElementById('footerautohidecheckmark').checked = user_settings.autohide_footer === true;
 
   // Pomodoro settings
   if (user_settings.show_pomodoro !== false) {
