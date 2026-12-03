@@ -732,6 +732,7 @@ async function saveBTN() {
   user_settings.show_search = document.getElementById("searchcheckmark").checked;
   user_settings.search_engine = document.getElementById("searchengine").value;
   user_settings.use_spotlight = document.getElementById("spotlightcheckmark").checked;
+  user_settings.search_new_tab = document.getElementById("searchnewtabcheckmark").checked;
 
   // Pomodoro settings
   user_settings.show_pomodoro = document.getElementById("pomodorocheckmark").checked;
@@ -1721,6 +1722,12 @@ function upgradeUserSettings(version, user_settings) {
     user_settings.use_spotlight = false;
 
     user_settings.version = 2.1;
+  } else if (version == 2.1) {
+    // Upgrade to 2.2
+    // Search results in a new tab (false = leave the dashboard, as before)
+    user_settings.search_new_tab = false;
+
+    user_settings.version = 2.2;
   }
   return user_settings;
 }

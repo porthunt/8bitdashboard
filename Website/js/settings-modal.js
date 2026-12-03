@@ -196,6 +196,13 @@ function buildSearchSection() {
             <div class="w-14 h-8 bg-gray-600 peer-focus:ring-2 peer-focus:ring-purple-500 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-green-500"></div>
           </label>
         </div>
+        <div class="flex items-center justify-between" id="spotlight-row">
+          <label class="text-gray-300">Use Spotlight</label>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="spotlightcheckmark" class="sr-only peer">
+            <div class="w-14 h-8 bg-gray-600 peer-focus:ring-2 peer-focus:ring-purple-500 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-green-500"></div>
+          </label>
+        </div>
         <div class="flex items-center justify-between">
           <label for="searchengine" class="text-gray-300">Search Engine</label>
           <select id="searchengine" class="px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:ring-2 focus:ring-purple-500">
@@ -206,17 +213,18 @@ function buildSearchSection() {
             <option value="brave">Brave</option>
           </select>
         </div>
-        <div class="flex items-center justify-between" id="spotlight-row">
-          <label class="text-gray-300">Use Spotlight</label>
+        <div class="flex items-center justify-between" id="search-new-tab-row">
+          <label class="text-gray-300">Open in New Tab</label>
           <label class="relative inline-flex items-center cursor-pointer">
-            <input type="checkbox" id="spotlightcheckmark" class="sr-only peer">
+            <input type="checkbox" id="searchnewtabcheckmark" class="sr-only peer">
             <div class="w-14 h-8 bg-gray-600 peer-focus:ring-2 peer-focus:ring-purple-500 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-green-500"></div>
           </label>
         </div>
         <p class="text-gray-500 text-sm">
           Press '/' to focus the search bar. Privacy-friendly DuckDuckGo is the default.
           Spotlight keeps the bar off screen until you press '/', then opens it over the
-          dashboard - press Esc to dismiss it.
+          dashboard - press Esc to dismiss it. With Open in New Tab off, results replace
+          the dashboard in this tab.
         </p>
       </div>
     </details>
@@ -865,6 +873,7 @@ function populateSettingsValues() {
   }
   document.getElementById('searchengine').value = user_settings.search_engine || 'duckduckgo';
   document.getElementById('spotlightcheckmark').checked = user_settings.use_spotlight === true;
+  document.getElementById('searchnewtabcheckmark').checked = user_settings.search_new_tab === true;
   updateSpotlightRowState();
 
   // Pomodoro settings

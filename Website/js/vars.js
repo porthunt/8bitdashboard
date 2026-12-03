@@ -10,7 +10,7 @@ let first_run = true;
 const local_storage_supported = typeof Storage !== "undefined";
 const default_clock_font_size = 4;
 const default_greeting_font_size = 2;
-const app_save_version = 2.1;
+const app_save_version = 2.2;
 const app_version_num = 2;
 let auto_change_background_active = false;
 let auto_change_background_time = 0;
@@ -80,6 +80,8 @@ const UserSettings = class {
     weather_show_city = false,
     // Hide the search bar until "/" summons it, Apple-Spotlight style
     use_spotlight = false,
+    // Open search results in a new tab instead of leaving the dashboard
+    search_new_tab = false,
   ) {
     this.version = save_version;
     this.random_seek = random_seek;
@@ -140,6 +142,8 @@ const UserSettings = class {
     this.weather_show_city = weather_show_city;
     // Spotlight search mode
     this.use_spotlight = use_spotlight;
+    // Open search results in a new tab
+    this.search_new_tab = search_new_tab;
   }
 };
 

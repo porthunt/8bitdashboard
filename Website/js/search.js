@@ -102,7 +102,20 @@ function performSearch() {
   const engine = SEARCH_ENGINES[engineKey] || SEARCH_ENGINES.duckduckgo;
   
   const searchUrl = engine.url + encodeURIComponent(query);
-  window.location.href = searchUrl;
+
+  if (user_settings.search_new_tab) {
+    // A new tab shouldn't keep a reference back to the dashboard
+    window.open(searchUrl, '_blank', 'noopener');
+    // The dashboard stays put this time, so put the bar back how we found it
+    if (isSpotlightOpen()) {
+      closeSpotlight();
+    } else {
+      input.value = '';
+      input.blur();
+    }
+  } else {
+    window.location.href = searchUrl;
+  }
 }
 
 /**
