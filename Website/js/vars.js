@@ -10,7 +10,7 @@ let first_run = true;
 const local_storage_supported = typeof Storage !== "undefined";
 const default_clock_font_size = 4;
 const default_greeting_font_size = 2;
-const app_save_version = 1.7;
+const app_save_version = 1.8;
 const app_version_num = 2;
 let auto_change_background_active = false;
 let auto_change_background_time = 0;
@@ -72,6 +72,8 @@ const UserSettings = class {
     mouseClickNavigation = false,
     // Clock timezone ("" = follow the system/device timezone)
     timezone = "",
+    // Open shortcuts in a new tab instead of the current one
+    open_shortcuts_new_tab = false,
   ) {
     this.version = save_version;
     this.random_seek = random_seek;
@@ -124,6 +126,8 @@ const UserSettings = class {
     this.mouseClickNavigation = mouseClickNavigation;
     // Clock timezone
     this.timezone = timezone;
+    // Open shortcuts in a new tab
+    this.open_shortcuts_new_tab = open_shortcuts_new_tab;
   }
 };
 

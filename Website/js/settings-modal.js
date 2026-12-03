@@ -55,6 +55,16 @@ function buildShortcutsSection() {
                 class="mt-3 px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded text-white transition-colors">
           + Add Shortcut
         </button>
+        <div class="mt-4 pt-4 border-t border-gray-700">
+          <div class="flex items-center justify-between">
+            <label class="text-gray-300">Open in New Tab</label>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="shortcutsnewtabcheckmark" class="sr-only peer">
+              <div class="w-14 h-8 bg-gray-600 peer-focus:ring-2 peer-focus:ring-purple-500 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-green-500"></div>
+            </label>
+          </div>
+          <p class="text-gray-500 text-sm">Applies to all shortcuts. Off means they open in this tab.</p>
+        </div>
       </div>
     </details>
   `;
@@ -679,6 +689,11 @@ function populateTimezoneDatalist() {
  * Called after the modal content is inserted into the DOM
  */
 function populateSettingsValues() {
+  // Shortcut settings
+  if (user_settings.open_shortcuts_new_tab) {
+    document.getElementById('shortcutsnewtabcheckmark').checked = true;
+  }
+
   // Weather settings
   if (user_settings.show_weather !== false) {
     document.getElementById('weathercheckmark').checked = true;

@@ -669,6 +669,11 @@ function saveBTN() {
   // Notepad settings
   user_settings.show_notepad = document.getElementById("notepadcheckmark").checked;
 
+  // Shortcut settings
+  user_settings.open_shortcuts_new_tab = document.getElementById(
+    "shortcutsnewtabcheckmark"
+  ).checked;
+
   let shortcut_urls = document.getElementsByClassName("shortcutvalue");
   let shortcut_keys = document.getElementsByClassName("shortcutkey");
   user_shortcut_map = new Map();
@@ -1254,7 +1259,8 @@ function closemodel() {
 //Opens a link!
 function openlink(link, tab) {
   if (!modal_active) {
-    window.open(link, tab);
+    //A new tab shouldn't keep a reference back to the dashboard
+    window.open(link, tab, tab === "_blank" ? "noopener" : "");
   }
 }
 
@@ -1334,7 +1340,10 @@ function shortcuts() {
     } else {
       for (let key of user_shortcut_map) {
         if (event.key === key[0]) {
-          openlink(key[1], "_self");
+          openlink(
+            key[1],
+            user_settings.open_shortcuts_new_tab ? "_blank" : "_self"
+          );
         }
       }
     }
@@ -1614,6 +1623,12 @@ function upgradeUserSettings(version, user_settings) {
     user_settings.timezone = "";
 
     user_settings.version = 1.7;
+  } else if (version == 1.7) {
+    // Upgrade to 1.8
+    // Open shortcuts in a new tab (false = same tab, the previous behaviour)
+    user_settings.open_shortcuts_new_tab = false;
+
+    user_settings.version = 1.8;
   }
   return user_settings;
 }
