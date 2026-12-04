@@ -55,6 +55,7 @@
     <script src="../js/search.js"></script>
     <script src="../js/pomodoro.js"></script>
     <script src="../js/notepad.js"></script>
+    <script src="../js/bookmarks.js"></script>
     <script src="../js/touch-gestures.js"></script>
     <script src="../js/footer.js"></script>
     <!-- Gallery Feature -->
@@ -102,10 +103,37 @@
                    class="flex-1 px-2 py-1 bg-black/40 border border-white/30 rounded text-white text-sm placeholder-white/50 focus:outline-none focus:ring-1 focus:ring-purple-500/50"
                    placeholder="Add a task..."
                    autocomplete="off">
-            <button id="notepad-add" class="px-2 py-1 bg-purple-600 hover:bg-purple-700 rounded text-white text-sm transition-colors">+</button>
+            <button id="notepad-add" class="plus-glyph px-2 py-1 bg-purple-600 hover:bg-purple-700 rounded text-white text-sm transition-colors">+</button>
           </div>
           <div id="notepad-list" class="space-y-2 overflow-y-auto max-h-40 pr-1"></div>
         </div>
+      </div>
+      <div id="bookmarks-container" class="mt-8 flex flex-col items-center" style="display: none;">
+        <div id="bookmarks-row" class="layout-grid flex flex-wrap justify-center gap-3"></div>
+        <form id="bookmarks-panel" class="w-72 bg-black/50 backdrop-blur-sm border border-white/20 rounded-lg p-3 mt-3" style="display: none;" autocomplete="off">
+          <input type="text" id="bookmark-url"
+                 class="w-full px-2 py-1 mb-2 bg-black/40 border border-white/30 rounded text-white text-sm placeholder-white/50 focus:outline-none focus:ring-1 focus:ring-purple-500/50"
+                 placeholder="example.com"
+                 autocomplete="off">
+          <input type="text" id="bookmark-title" maxlength="24"
+                 class="w-full px-2 py-1 bg-black/40 border border-white/30 rounded text-white text-sm placeholder-white/50 focus:outline-none focus:ring-1 focus:ring-purple-500/50"
+                 placeholder="Name (optional)"
+                 autocomplete="off">
+          <p id="bookmark-error" class="text-red-400 text-sm mt-2 hidden"></p>
+          <div class="flex gap-2 mt-3">
+            <button type="submit"
+                    class="flex-1 px-2 py-1 bg-purple-600 hover:bg-purple-700 rounded text-white text-sm transition-colors">Save</button>
+            <button type="button" id="bookmark-cancel"
+                    class="flex-1 px-2 py-1 bg-black/40 border border-white/30 rounded text-white text-sm hover:bg-white/20 transition-colors">Cancel</button>
+          </div>
+        </form>
+        <!-- Reordering with the arrow keys moves a tile that is already on
+             screen, so nothing about the row itself says what happened.
+             Outside #bookmarks-row on purpose: the row's contents are replaced
+             wholesale on every change, and a live region destroyed and rebuilt
+             between the message being set and the browser reading it announces
+             nothing at all. -->
+        <p id="bookmarks-status" class="sr-only" role="status" aria-live="polite"></p>
       </div>
     </section>
     <a id="author" target="_blank" rel="noreferrer">author placeholder</a>

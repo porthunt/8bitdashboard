@@ -312,6 +312,300 @@ function buildNotepadSection() {
 }
 
 /**
+ * Builds one cell of the bookmark grid picker. Sweeping the pointer across the
+ * cells sizes the block from the top-left corner, the way a table picker works.
+ * @param {number} columns - Which column this cell is in, from 1
+ * @param {number} rows - Which row this cell is in, from 1
+ * @returns {string} HTML string
+ */
+function buildBookmarkGridCell(columns, rows) {
+  const label = columns + " columns by " + rows + " rows";
+  return `
+    <button type="button" role="radio" aria-checked="false"
+            class="bookmark-grid-cell"
+            data-columns="${columns}" data-rows="${rows}"
+            title="${columns} \u00d7 ${rows}" aria-label="${escapeHtml(label)}"></button>
+  `;
+}
+
+/**
+ * Every cell of the picker, in reading order
+ * @returns {string} HTML string
+ */
+function buildBookmarkGridCells() {
+  let cells = '';
+  for (let row = 1; row <= max_bookmark_rows; row++) {
+    for (let column = 1; column <= max_bookmark_columns; column++) {
+      cells += buildBookmarkGridCell(column, row);
+    }
+  }
+  return cells;
+}
+
+/**
+ * Lights up the block from the top-left corner to this cell
+ * @param {number} columns
+ * @param {number} rows
+ */
+function paintBookmarkGrid(columns, rows) {
+  const picker = document.getElementById('bookmark-grid-picker');
+  if (!picker) return;
+
+  picker.querySelectorAll('.bookmark-grid-cell').forEach((cell) => {
+    const inside =
+      Number(cell.dataset.columns) <= columns && Number(cell.dataset.rows) <= rows;
+    // One class of our own, lit and unlit both drawn in main.css. Toggling
+    // Tailwind colour classes here would be at the mercy of the CDN build:
+    // it regenerates its stylesheet from whatever classes it finds in the DOM,
+    // and a class the page only ever gains at runtime can paint as nothing.
+    cell.classList.toggle('on', inside);
+  });
+}
+
+/**
+ * Shows a size without choosing it: what the picker does while the pointer is
+ * sweeping across it, and what a focused cell shows the keyboard.
+ * @param {number} columns
+ * @param {number} rows
+ */
+function previewBookmarkGrid(columns, rows) {
+  paintBookmarkGrid(columns, rows);
+
+  const fits = columns * rows;
+  const caption = document.getElementById('bookmark-grid-label');
+  if (caption) {
+    caption.textContent =
+      columns + ' \u00d7 ' + rows + ' \u2014 up to ' + fits +
+      (fits === 1 ? ' bookmark' : ' bookmarks');
+  }
+
+  // The overflow warning belongs to whichever capacity is on screen, not to the
+  // picker, so it is written in one place for both
+  updateBookmarkCapacityWarning();
+}
+
+/**
+ * Reads a typed list length back into a number, clamped to what the field
+ * offers. The companion to parseBookmarkGridValue(), for the other shape.
+ * @param {string|number} value
+ * @returns {number}
+ */
+function parseBookmarkListLength(value) {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n) || n < 1) return default_bookmark_list_length;
+  return Math.min(n, max_bookmark_list_length);
+}
+
+/**
+ * How many bookmarks the settings on screen would allow - read from the
+ * controls rather than from user_settings, because nothing is saved yet.
+ * @returns {number}
+ */
+function selectedBookmarkCapacity() {
+  const layout = document.getElementById('bookmarklayout');
+  if (layout && layout.value === 'list') {
+    const length = document.getElementById('bookmarklistlength');
+    return parseBookmarkListLength(length ? length.value : '');
+  }
+  const grid_input = document.getElementById('bookmarkgrid');
+  const grid = parseBookmarkGridValue(grid_input ? grid_input.value : '');
+  return grid.columns * grid.rows;
+}
+
+/**
+ * Saving less room than the bookmarks need drops the overflow, so say so before
+ * the user commits to it rather than after. Driven by whichever capacity the
+ * chosen layout uses, so switching to a shorter list warns just as a smaller
+ * grid does.
+ */
+function updateBookmarkCapacityWarning() {
+  const warning = document.getElementById('bookmark-capacity-warning');
+  if (!warning) return;
+
+  const saved = typeof getBookmarks === 'function' ? getBookmarks().length : 0;
+  const dropped = saved - selectedBookmarkCapacity();
+  if (dropped > 0) {
+    warning.textContent =
+      dropped === 1
+        ? '1 bookmark will be removed when you save.'
+        : dropped + ' bookmarks will be removed when you save.';
+    warning.classList.remove('hidden');
+  } else {
+    warning.textContent = '';
+    warning.classList.add('hidden');
+  }
+}
+
+/**
+ * Shows the capacity control the chosen layout actually uses - the grid picker
+ * or the list length - and never both, since only one of them means anything.
+ *
+ * style.display rather than Tailwind's "hidden", as #bookmarks-container and
+ * the panels do: both blocks are flex rows, and which of .flex and .hidden wins
+ * is decided by the order the CDN happens to emit them in - the same bet the
+ * grid cells above refuse to take.
+ */
+function updateBookmarkCapacityControls() {
+  const layout = document.getElementById('bookmarklayout');
+  const grid_block = document.getElementById('bookmark-grid-capacity');
+  const list_block = document.getElementById('bookmark-list-capacity');
+  if (!layout || !grid_block || !list_block) return;
+
+  const is_list = layout.value === 'list';
+  grid_block.style.display = is_list ? 'none' : 'flex';
+  list_block.style.display = is_list ? 'flex' : 'none';
+  updateBookmarkCapacityWarning();
+}
+
+/**
+ * Reads a "4x3" back into numbers, clamped to what the picker offers
+ * @param {string} value
+ * @returns {{columns: number, rows: number}}
+ */
+function parseBookmarkGridValue(value) {
+  const parts = String(value || '').split('x');
+  const clamp = (raw, max, fallback) => {
+    const n = Math.round(Number(raw));
+    if (!Number.isFinite(n) || n < 1) return fallback;
+    return Math.min(n, max);
+  };
+  return {
+    columns: clamp(parts[0], max_bookmark_columns, default_bookmark_columns),
+    rows: clamp(parts[1], max_bookmark_rows, default_bookmark_rows),
+  };
+}
+
+/**
+ * Chooses a size: records it in the hidden input that saveBTN() reads, and
+ * shows it as the picker's state.
+ * @param {number} columns
+ * @param {number} rows
+ */
+function setBookmarkGridSelection(columns, rows) {
+  const picker = document.getElementById('bookmark-grid-picker');
+  const input = document.getElementById('bookmarkgrid');
+  if (!picker || !input) return;
+
+  const chosen = parseBookmarkGridValue(columns + 'x' + rows);
+  input.value = chosen.columns + 'x' + chosen.rows;
+
+  picker.querySelectorAll('.bookmark-grid-cell').forEach((cell) => {
+    const selected =
+      Number(cell.dataset.columns) === chosen.columns &&
+      Number(cell.dataset.rows) === chosen.rows;
+    cell.setAttribute('aria-checked', selected ? 'true' : 'false');
+  });
+
+  previewBookmarkGrid(chosen.columns, chosen.rows);
+}
+
+/**
+ * Puts the picker back to the size that is actually chosen - what happens when
+ * the pointer leaves it without clicking anything
+ */
+function restoreBookmarkGridSelection() {
+  const input = document.getElementById('bookmarkgrid');
+  if (!input) return;
+  const chosen = parseBookmarkGridValue(input.value);
+  previewBookmarkGrid(chosen.columns, chosen.rows);
+}
+
+/**
+ * Builds one option of a bookmark dropdown
+ * @param {{id: string, label: string}} option - One of bookmark_display_options
+ *   or bookmark_add_options
+ * @returns {string} HTML string
+ */
+function buildBookmarkOption(option) {
+  return `
+    <option value="${escapeHtml(option.id)}">${escapeHtml(option.label)}</option>
+  `;
+}
+
+/**
+ * Builds the bookmarks settings section.
+ * Only the switches and the shape live here: the bookmarks themselves are
+ * added, renamed and removed on the dashboard, so the list has one editor and
+ * not two.
+ * @returns {string} HTML string
+ */
+function buildBookmarksSection() {
+  return `
+    <details class="group">
+      <summary class="flex items-center justify-between p-4 bg-gray-800 hover:bg-gray-700 cursor-pointer rounded-lg transition-colors">
+        <span class="text-lg font-semibold">🔖 Bookmarks</span>
+        <svg class="w-5 h-5 transition-transform group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+        </svg>
+      </summary>
+      <div class="p-4 bg-gray-800/50 rounded-b-lg mt-1 space-y-4">
+        <div class="flex items-center justify-between">
+          <label class="text-gray-300">Show Bookmarks</label>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="showbookmarkscheckmark" class="sr-only peer">
+            <div class="w-14 h-8 bg-gray-600 peer-focus:ring-2 peer-focus:ring-purple-500 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-green-500"></div>
+          </label>
+        </div>
+        <div class="flex items-center justify-between">
+          <label class="text-gray-300">Open in New Tab</label>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="bookmarksnewtabcheckmark" class="sr-only peer">
+            <div class="w-14 h-8 bg-gray-600 peer-focus:ring-2 peer-focus:ring-purple-500 rounded-full peer peer-checked:after:translate-x-6 after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-green-500"></div>
+          </label>
+        </div>
+        <div class="flex items-center justify-between pt-4 border-t border-gray-700">
+          <label for="bookmarklayout" class="text-gray-300">Layout</label>
+          <select id="bookmarklayout" class="px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:ring-2 focus:ring-purple-500">
+            <option value="grid">Grid</option>
+            <option value="list">List</option>
+          </select>
+        </div>
+        <div class="flex items-center justify-between">
+          <label for="bookmarkdisplay" class="text-gray-300">Show</label>
+          <select id="bookmarkdisplay" class="px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:ring-2 focus:ring-purple-500">
+            ${bookmark_display_options.map(buildBookmarkOption).join('')}
+          </select>
+        </div>
+        <div class="flex items-center justify-between">
+          <label for="bookmarkaddvisibility" class="text-gray-300">Edit Button</label>
+          <select id="bookmarkaddvisibility" class="px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:ring-2 focus:ring-purple-500">
+            ${bookmark_add_options.map(buildBookmarkOption).join('')}
+          </select>
+        </div>
+        <div id="bookmark-grid-capacity" class="flex items-start justify-between gap-4">
+          <div>
+            <label class="text-gray-300 block">Grid size</label>
+            <p id="bookmark-grid-label" class="text-purple-400 text-sm font-mono mt-1">4 \u00d7 3 \u2014 up to 12 bookmarks</p>
+          </div>
+          <div id="bookmark-grid-picker" role="radiogroup" aria-label="Bookmark grid"
+               class="grid grid-cols-5 gap-1 w-36 p-1 bg-gray-900/60 border border-gray-600 rounded shrink-0">
+            ${buildBookmarkGridCells()}
+          </div>
+        </div>
+        <div id="bookmark-list-capacity" class="flex items-center justify-between" style="display: none;">
+          <label for="bookmarklistlength" class="text-gray-300">Max Bookmarks</label>
+          <input type="number" id="bookmarklistlength" min="1" max="${max_bookmark_list_length}"
+                 value="${default_bookmark_list_length}"
+                 class="w-20 px-2 py-2 bg-gray-700 border border-gray-600 rounded text-center text-white focus:ring-2 focus:ring-purple-500">
+        </div>
+        <p id="bookmark-capacity-warning" class="text-red-400 text-sm hidden"></p>
+        <input type="hidden" id="bookmarkgrid" value="${default_bookmark_columns}x${default_bookmark_rows}">
+        <p class="text-gray-500 text-sm">
+          A grid is a block of tiles; a list stacks them one per line. Either way the size
+          you set is also how many bookmarks fit - sweep the picker for a grid, or type a
+          number for a list.
+          The pencil that opens editing waits for the pointer unless you set it otherwise -
+          hover the bookmarks to bring it up, then add, rename and remove as much as you
+          like; the check beside it puts the marks away again.
+          Icons come from each site itself, so nothing about your bookmarks is sent anywhere
+          else - a site that keeps no icon there gets a letter tile instead.
+        </p>
+      </div>
+    </details>
+  `;
+}
+
+/**
  * Builds the greeting settings section
  * @returns {string} HTML string
  */
@@ -735,6 +1029,7 @@ function buildSettingsModalContent() {
         ${buildSearchSection()}
         ${buildPomodoroSection()}
         ${buildNotepadSection()}
+        ${buildBookmarksSection()}
         ${buildWeatherSection()}
         ${buildClockSection()}
         ${buildGreetingSection()}
@@ -1036,6 +1331,20 @@ function populateSettingsValues() {
     document.getElementById('notepadcheckmark').checked = true;
   }
 
+  // Bookmark settings
+  document.getElementById('showbookmarkscheckmark').checked =
+    user_settings.show_bookmarks !== false;
+  document.getElementById('bookmarksnewtabcheckmark').checked =
+    user_settings.open_bookmarks_new_tab === true;
+  document.getElementById('bookmarklayout').value = getBookmarkLayout();
+  document.getElementById('bookmarkdisplay').value = getBookmarkDisplay();
+  document.getElementById('bookmarkaddvisibility').value = getBookmarkAddVisibility();
+  document.getElementById('bookmarklistlength').value = getBookmarkListLength();
+  const bookmark_grid = getBookmarkGrid();
+  setBookmarkGridSelection(bookmark_grid.columns, bookmark_grid.rows);
+  // After the picker, which writes the hidden input the warning reads
+  updateBookmarkCapacityControls();
+
   // Clock settings
   if (!user_settings.hide_clock) {
     document.getElementById('clockcheckmark').checked = true;
@@ -1157,7 +1466,45 @@ function setupSettingsListeners() {
     applyDashboardPosition(cell.dataset.position);
   });
 
+  // The bookmark grid picker. Delegated for the same reason as the cells above,
+  // and on mouseover rather than mouseenter so one listener covers all 25.
+  document.addEventListener('mouseover', (e) => {
+    const cell = e.target.closest && e.target.closest('.bookmark-grid-cell');
+    if (!cell) return;
+    previewBookmarkGrid(Number(cell.dataset.columns), Number(cell.dataset.rows));
+  });
+
+  // The keyboard gets the same preview from focus as the pointer gets from hover
+  document.addEventListener('focusin', (e) => {
+    const cell = e.target.closest && e.target.closest('.bookmark-grid-cell');
+    if (!cell) return;
+    previewBookmarkGrid(Number(cell.dataset.columns), Number(cell.dataset.rows));
+  });
+
+  document.addEventListener('click', (e) => {
+    const cell = e.target.closest && e.target.closest('.bookmark-grid-cell');
+    if (!cell) return;
+    setBookmarkGridSelection(Number(cell.dataset.columns), Number(cell.dataset.rows));
+  });
+
+  // Sweeping off the picker without clicking leaves the chosen size showing
+  document.addEventListener('mouseout', (e) => {
+    const picker = e.target.closest && e.target.closest('#bookmark-grid-picker');
+    if (!picker) return;
+    // Moving between two cells is a mouseout too; only a move off the picker counts
+    if (e.relatedTarget && picker.contains(e.relatedTarget)) return;
+    restoreBookmarkGridSelection();
+  });
+
+  // The list length warns while it is being typed, not only on blur
+  document.addEventListener('input', (e) => {
+    if (e.target.id === 'bookmarklistlength') updateBookmarkCapacityWarning();
+  });
+
   document.addEventListener('change', (e) => {
+    if (e.target.id === 'bookmarklayout') {
+      updateBookmarkCapacityControls();
+    }
     if (e.target.id === 'fontfamily') {
       // Live preview, reverted by closemodel() if the user never saves
       applyFontFamily(e.target.value);

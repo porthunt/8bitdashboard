@@ -123,6 +123,16 @@ function isInteractiveElement(element) {
     // Check if modal is open
     if (current.id === 'myModal' && current.style.display !== 'none') return true;
     if (current.id === 'modaltext') return true;
+
+    // The bookmark block is draggable in edit mode, and a reorder across a
+    // grid is a 50px horizontal move inside half a second - this handler's own
+    // definition of a swipe. The links and marks in it were already excluded
+    // as anchors and buttons; what this covers is the strip those marks sit in
+    // and the gaps between the tiles, where a drag just as often begins.
+    // touch-action: none in main.css does not help: it suppresses scrolling,
+    // not touch events, and these listeners are passive and cannot be
+    // cancelled.
+    if (current.id === 'bookmarks-container') return true;
     
     current = current.parentElement;
   }
