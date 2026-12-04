@@ -843,7 +843,24 @@ function buildAccessibilitySection() {
         </svg>
       </summary>
       <div class="p-4 bg-gray-800/50 rounded-b-lg mt-1 space-y-4">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <label for="pagescale" class="text-gray-300">Page Size</label>
+            <span id="pagescale-val" class="text-purple-400 text-sm font-mono">100%</span>
+          </div>
+          <input type="range" id="pagescale"
+                 min="${Math.round(min_page_scale * 100)}"
+                 max="${Math.round(max_page_scale * 100)}"
+                 step="${Math.round(page_scale_step * 100)}"
+                 value="${Math.round(default_page_scale * 100)}"
+                 class="w-full h-4 bg-gray-700 rounded-lg cursor-pointer accent-purple-500">
+        </div>
+        <p class="text-gray-500 text-sm">
+          Scales everything - the clock, the greeting, the widgets, the shortcuts,
+          the gallery and this window. Your browser's own zoom still works on top
+          of it.
+        </p>
+        <div class="flex items-center justify-between pt-4 border-t border-gray-700">
           <label class="text-gray-300">Text Shadows</label>
           <label class="relative inline-flex items-center cursor-pointer">
             <input type="checkbox" id="textshadowscheckmark" class="sr-only peer">
@@ -1041,11 +1058,11 @@ function buildSettingsModalContent() {
       </div>
       <div class="mt-6 pt-4 border-t border-gray-700 flex flex-wrap gap-3">
         <button type="button" onclick="saveBTN()" 
-                class="flex-1 min-w-[120px] px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-lg text-white font-semibold transition-all shadow-lg hover:shadow-purple-500/25">
+                class="flex-1 min-w-[7.5rem] px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 rounded-lg text-white font-semibold transition-all shadow-lg hover:shadow-purple-500/25">
           💾 Save
         </button>
         <button type="button" onclick="resetUserSettings(true);closemodel()" 
-                class="flex-1 min-w-[120px] px-6 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg text-white font-semibold transition-colors">
+                class="flex-1 min-w-[7.5rem] px-6 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg text-white font-semibold transition-colors">
           🔄 Reset
         </button>
       </div>
@@ -1417,6 +1434,12 @@ function populateSettingsValues() {
   });
 
   // Accessibility settings
+  const scalePct = Math.round(
+    (user_settings.page_scale || default_page_scale) * 100
+  );
+  document.getElementById('pagescale').value = scalePct;
+  document.getElementById('pagescale-val').textContent = scalePct + '%';
+
   if (user_settings.text_shadows) {
     document.getElementById('textshadowscheckmark').checked = true;
   }
@@ -1499,6 +1522,11 @@ function setupSettingsListeners() {
   // The list length warns while it is being typed, not only on blur
   document.addEventListener('input', (e) => {
     if (e.target.id === 'bookmarklistlength') updateBookmarkCapacityWarning();
+    if (e.target.id === 'pagescale') {
+      document.getElementById('pagescale-val').textContent = e.target.value + '%';
+      // Live preview, reverted by closemodel() if the user never saves
+      applyPageScale(Number(e.target.value) / 100);
+    }
   });
 
   document.addEventListener('change', (e) => {

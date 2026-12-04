@@ -22,10 +22,17 @@ const FOOTER_PART_IDS = ["author", "utility-nav"];
 // without the footer snapping shut under the cursor on the way
 const FOOTER_HIDE_DELAY = 400;
 
-// How far up from the bottom edge counts as "at the footer", in px. Covers the
-// credit and the links (bottom: 1em at 1.5em text) and the mobile nav bar with
-// some slack, while staying clear of the dashboard sitting above them.
-const FOOTER_HOTZONE_HEIGHT = 80;
+// How far up from the bottom edge counts as "at the footer". Covers the credit
+// and the links (bottom: 1em at 1.5em text) and the mobile nav bar with some
+// slack, while staying clear of the dashboard sitting above them.
+// In rem rather than px, because everything it has to cover grows with the Page
+// Size setting - see applyPageScale() in main.js. 5rem is the 80px this was.
+const FOOTER_HOTZONE_REM = 5;
+
+// The rem above resolved to px. Cached, because the hotzone is tested on every
+// pointer move and getComputedStyle there would cost a style resolution each
+// time; applyPageScale() calls refreshFooterHotzone() when the size changes.
+let footer_hotzone_px = FOOTER_HOTZONE_REM * 16;
 
 let footer_hide_timer = null;
 
@@ -59,7 +66,17 @@ function footerAutoHideActive() {
  * @returns {boolean}
  */
 function pointerInFooterHotzone(clientY) {
-  return clientY >= window.innerHeight - FOOTER_HOTZONE_HEIGHT;
+  return clientY >= window.innerHeight - footer_hotzone_px;
+}
+
+/**
+ * Recomputes the hotzone against the current root font size. Called by
+ * applyPageScale() in main.js, so a size previewed on the slider takes effect
+ * without waiting for a reload.
+ */
+function refreshFooterHotzone() {
+  const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  footer_hotzone_px = FOOTER_HOTZONE_REM * (root || 16);
 }
 
 /**

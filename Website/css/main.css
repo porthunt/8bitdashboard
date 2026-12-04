@@ -56,6 +56,24 @@ font loads instead of being invisible until it arrives.
      Declared here too so the dashboard still renders in the pixel font if the
      script never runs. */
   --dashboard-font: minecraft, monospace;
+  /* The UI scale, rewritten on <html> by applyPageScale() in main.js. Declared
+     here too so the dashboard renders at its normal size if the script never
+     runs. */
+  --page-scale: 1;
+}
+
+/*
+The overall UI scale, rewritten on <html> by applyPageScale() in js/main.js.
+Everything sized in rem or em follows it: all of Tailwind, the bookmark grid,
+and the clock and greeting. A percentage of the browser's own font size rather
+than a fixed 16px, so a user who has already raised their default keeps it and
+the Page Size setting multiplies it instead of overriding it.
+Viewport units are deliberately left out of this - the full-screen background
+and the modal backdrop are sized in vh/vw and should stay the size of the
+screen whatever the scale is.
+*/
+html {
+  font-size: calc(100% * var(--page-scale, 1));
 }
 
 * {
@@ -119,6 +137,12 @@ trap the Spotlight overlay (z-index 16) inside it, underneath the modal (15).
   color: white;
   font-size: 1.5em;
   z-index: 14;
+  /* The credit is far under 40vw at the default size; this only bites once a
+     large Page Size would otherwise run it into the nav on the right */
+  max-width: 40vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 #utility-nav {
@@ -129,6 +153,11 @@ trap the Spotlight overlay (z-index 16) inside it, underneath the modal (15).
   align-items: center;
   gap: 2em;
   z-index: 14;
+  /* Anchored to the bottom, so a wrapped second row grows upward and away from
+     the edge. Only reachable at a large Page Size; no effect at the default. */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100vw - 2em);
 }
 
 #utility-nav a,
@@ -300,9 +329,9 @@ default look is unchanged.
 /* Modal Content */
 .modal-content {
   margin: auto;
-  padding: 20px;
+  padding: 1.25rem;
   width: 95%;
-  max-width: 900px;
+  max-width: 56.25rem;
   box-sizing: border-box;
   max-height: 100%;
   overflow-y: auto;
@@ -336,10 +365,10 @@ default look is unchanged.
 
 /* Chunky 8-bit scrollbar for the modal panel */
 #modaltext > .modal-panel::-webkit-scrollbar {
-  width: 14px;
+  width: 0.875rem;
   /* height, so a horizontal bar matches - the shortcut rows overflow sideways
      on a narrow window */
-  height: 14px;
+  height: 0.875rem;
 }
 
 #modaltext > .modal-panel::-webkit-scrollbar-track {
@@ -370,7 +399,7 @@ default look is unchanged.
 .close {
   color: #aaaaaa;
   float: right;
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: bold;
   grid-column: span 1;
   text-align: right;
@@ -1525,7 +1554,10 @@ Filters and colors
   content: "";
   height: 100vh;
   width: 100vw;
-  position: absolute;
+  /* fixed, like #background-video above: absolute made it 100vh of the
+     document, so once the content grew past one screen - which a large Page
+     Size does - scrolling ran off the bottom of the artwork onto black */
+  position: fixed;
   top: 0;
   left: 0;
   z-index: -10;
@@ -1679,7 +1711,11 @@ Thanks to https://stackoverflow.com/questions/58159123/how-to-replay-this-css-an
 
 /* Optional: Curved screen edges effect */
 body.fx-enabled {
-  overflow: hidden;
+  /* overflow-x, not overflow: this is here to hide the rounded corners' bleed
+     sideways. Hiding it on both axes also killed vertical scrolling, which
+     nothing noticed while the dashboard always fit one screen - at a large
+     Page Size it would put everything past the first screenful out of reach. */
+  overflow-x: hidden;
 }
 
 body.fx-enabled #background,

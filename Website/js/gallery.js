@@ -96,7 +96,7 @@ class GallerySystem {
             </div>
             
             <div id="add-to-playlist-modal" class="modal" style="z-index: 10001;">
-                 <div class="modal-content" style="max-width: 400px; background: #222; color: white;">
+                 <div class="modal-content" style="max-width: 25rem; background: #222; color: white;">
                     <span class="close" id="close-playlist-modal">&times;</span>
                     <h2 class="text-xl mb-4">Add to Playlist</h2>
                     <div id="playlist-selector-list" class="flex flex-col gap-2"></div>
