@@ -1305,8 +1305,8 @@ the pencil would be unreachable by keyboard and give no sign it was ever there.
 What makes visibility right for the marks is that an invisible button still
 answers a click; that cannot happen here, because what brings the pencil back is
 hovering the block it sits in, so any pointer able to reach the button has
-already revealed it. :focus-within is how it shows itself to the keyboard on the
-way in.
+already revealed it. :has(:focus-visible) is how it shows itself to the keyboard
+on the way in - see below for why that, and not the :focus-within it reads like.
 
 It fades where it already sits rather than leaving the flow: hovering the
 bookmarks must not move them, and a pencil rejoining a grid could push the tiles
@@ -1317,8 +1317,33 @@ onto another line underneath the pointer.
   transition: opacity 0.12s ease;
 }
 
+/* The pointer is over the block, or the pencil itself holds focus. :focus and
+   not :focus-visible on that second one: however focus arrived - and leaving
+   edit mode by clicking the check hands it straight back here, through
+   focusBookmarkTools() - a control that has focus must never be invisible. */
 #bookmarks-container.add-on-hover:hover #bookmarks-edit,
-#bookmarks-container.add-on-hover:focus-within #bookmarks-edit {
+#bookmarks-container.add-on-hover #bookmarks-edit:focus {
+  opacity: 1;
+}
+
+/*
+The keyboard working its way into the block, which is what :focus-within used to
+be here for.
+
+:focus-visible instead, because :focus-within was just as true of a bookmark a
+*mouse* had clicked. A link keeps focus after a click and this dashboard opens
+them in a new tab, so the document was never unloaded: closing that tab came
+back to a pencil still lit over a block nobody was pointing at, and only a click
+somewhere else put it out. :focus-visible is the one thing that tells a keyboard
+arriving from a pointer that merely left its focus behind.
+
+Its own rule rather than a third line on the list above: a selector list is
+thrown out whole where any one of its selectors is unknown, so a browser with no
+:has() would lose the hover rule along with this one. Split, the worst it costs
+there is a pencil that waits to be focused rather than announcing itself on the
+way in.
+ */
+#bookmarks-container.add-on-hover:has(:focus-visible) #bookmarks-edit {
   opacity: 1;
 }
 
