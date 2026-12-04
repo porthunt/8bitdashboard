@@ -666,6 +666,11 @@ async function saveBTN() {
   ).checked;
   user_settings.crt_effect = document.getElementById("fx-toggle").checked;
   user_settings.crt_opacity = parseInt(document.getElementById("fx-intensity").value);
+  // The slider carries whole percentages; storage keeps the multiplier
+  const scaleInput = document.getElementById("pagescale");
+  user_settings.page_scale = scaleInput
+    ? Number(scaleInput.value) / 100
+    : default_page_scale;
   user_settings.random_seek = document.getElementById(
     "randomimagecheckmark"
   ).checked;
@@ -916,6 +921,40 @@ function applyFontFamily(font) {
 }
 
 /**
+ * Sets the overall UI scale - the dashboard, the gallery and the modals alike -
+ * by rewriting the --page-scale variable the root font size is computed from.
+ * Everything sized in rem or em follows it, which is all of Tailwind, the
+ * bookmark grid, and the clock and greeting.
+ * Called with no argument it re-applies the saved setting, which is how the
+ * settings modal's live preview gets reverted when the user closes without
+ * saving.
+ * @param {number} [scale] - A multiplier between min_page_scale and max_page_scale
+ */
+function applyPageScale(scale) {
+  const requested =
+    scale !== undefined ? scale : user_settings && user_settings.page_scale;
+  // Clamped rather than just defaulted, because unlike the font a bad number
+  // here - hand-edited storage, or a save from a version with a wider range -
+  // would leave the page at a size the settings are unreachable at.
+  // parseFloat, not Number: this runs during boot too, and Number(null) is 0,
+  // which is a finite number and would clamp to the minimum instead of
+  // falling back to the default.
+  const parsed = parseFloat(requested);
+  const chosen = Number.isFinite(parsed)
+    ? Math.min(max_page_scale, Math.max(min_page_scale, parsed))
+    : default_page_scale;
+
+  document.documentElement.style.setProperty("--page-scale", chosen);
+
+  // The footer's bottom hotzone is sized in rem but tested in px on every
+  // pointer move, so it caches the conversion and needs telling it changed.
+  // Guarded: this runs during boot too, before footer.js may have been reached.
+  if (typeof refreshFooterHotzone === "function") {
+    refreshFooterHotzone();
+  }
+}
+
+/**
  * Get array of image indices for a specific artist
  * @param {number} artistIndex - The index of the artist in the artists array
  * @returns {Array} Array of image indices belonging to that artist
@@ -1038,6 +1077,8 @@ function applyUserSettings() {
   //Font
   applyFontFamily();
 
+  //Overall UI scale
+  applyPageScale();
 
   //Bookmarks. Guarded: this runs from setupUserSettings() during boot too, and
   //a reset has to redraw a row that main() may not have initialised yet.
@@ -1463,6 +1504,8 @@ function closemodel() {
   applyDashboardPosition();
   // ...and for a font previewed in the dropdown
   applyFontFamily();
+  // ...and for a size previewed on the slider
+  applyPageScale();
 }
 
 //Opens a link!
@@ -1900,6 +1943,13 @@ function upgradeUserSettings(version, user_settings) {
     user_settings.bookmark_add_visibility = default_bookmark_add_visibility;
 
     user_settings.version = 2.6;
+  } else if (version == 2.6) {
+    // Upgrade to 2.7
+    // Overall UI scale (1 = the size the dashboard has always been, so an
+    // existing dashboard looks exactly as it did)
+    user_settings.page_scale = default_page_scale;
+
+    user_settings.version = 2.7;
   }
   return user_settings;
 }

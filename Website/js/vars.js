@@ -11,6 +11,15 @@ const local_storage_supported = typeof Storage !== "undefined";
 const default_clock_font_size = 4;
 const default_greeting_font_size = 2;
 const default_dashboard_position = "middle-center";
+// Overall UI scale, as a multiplier on the browser's own font size: main.js
+// writes it into --page-scale, and css/main.css computes the root font size
+// from it, so everything sized in rem or em follows. 1 = the size the dashboard
+// has always been. The bounds are what the Page Size slider in Settings offers
+// and what applyPageScale() clamps a stored value to, so the two cannot drift.
+const default_page_scale = 1;
+const min_page_scale = 0.8;
+const max_page_scale = 1.5;
+const page_scale_step = 0.05;
 // Where the dashboard content block sits, as "<vertical>-<horizontal>".
 // The order is the reading order of the 3x3 picker in Settings.
 const dashboard_positions = [
@@ -105,7 +114,7 @@ const max_bookmark_list_length = max_bookmark_columns * max_bookmark_rows;
 const default_bookmark_list_length = 8;
 // Long enough for a name, short enough that a tile never has to ellipsise much
 const bookmark_title_max = 24;
-const app_save_version = 2.6;
+const app_save_version = 2.7;
 const app_version_num = 2;
 let auto_change_background_active = false;
 let auto_change_background_time = 0;
@@ -200,6 +209,8 @@ const UserSettings = class {
     bookmark_list_length = default_bookmark_list_length,
     // "hover" or "always"
     bookmark_add_visibility = default_bookmark_add_visibility,
+    // Overall UI scale (1 = the size the dashboard has always been)
+    page_scale = default_page_scale,
   ) {
     this.version = save_version;
     this.random_seek = random_seek;
@@ -278,6 +289,8 @@ const UserSettings = class {
     this.bookmark_display = bookmark_display;
     this.bookmark_list_length = bookmark_list_length;
     this.bookmark_add_visibility = bookmark_add_visibility;
+    // Overall UI scale
+    this.page_scale = page_scale;
   }
 };
 
