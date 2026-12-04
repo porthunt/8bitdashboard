@@ -12,6 +12,7 @@ function main() {
   initSearchBar(); // Initialize search bar
   initPomodoro(); // Initialize pomodoro timer
   initNotepad(); // Initialize notepad
+  initBookmarks(); // Initialize the bookmark tiles
   initTouchGestures(); // Initialize enhanced touch gestures
   updateCRTEffect(); // Apply CRT effect if enabled
   time = setInterval(getSetTime, 5000);
@@ -500,6 +501,10 @@ function helpModelContent() {
                     <div class="text-sm text-gray-400">Simple, local notepad to keep track of tasks.</div>
                  </div>
                  <div class="p-3 bg-gray-800 rounded border border-gray-700">
+                    <div class="font-bold mb-1">🔖 Bookmarks</div>
+                    <div class="text-sm text-gray-400">One-click tiles for the sites you keep going back to. Hover them to bring up the + that adds one, and set them as a grid or a list, with icons, names or both.</div>
+                 </div>
+                 <div class="p-3 bg-gray-800 rounded border border-gray-700">
                     <div class="font-bold mb-1">🍅 Pomodoro Timer</div>
                     <div class="text-sm text-gray-400">Stay focused with a built-in work/break timer.</div>
                  </div>
@@ -746,6 +751,42 @@ async function saveBTN() {
   // Notepad settings
   user_settings.show_notepad = document.getElementById("notepadcheckmark").checked;
 
+  // Bookmark settings
+  user_settings.show_bookmarks = document.getElementById(
+    "showbookmarkscheckmark"
+  ).checked;
+  user_settings.open_bookmarks_new_tab = document.getElementById(
+    "bookmarksnewtabcheckmark"
+  ).checked;
+  const bookmark_layout_input = document.getElementById("bookmarklayout");
+  user_settings.bookmark_layout = bookmark_layout_input
+    ? bookmark_layout_input.value
+    : default_bookmark_layout;
+  const bookmark_display_input = document.getElementById("bookmarkdisplay");
+  user_settings.bookmark_display = bookmark_display_input
+    ? bookmark_display_input.value
+    : default_bookmark_display;
+  const bookmark_add_input = document.getElementById("bookmarkaddvisibility");
+  user_settings.bookmark_add_visibility = bookmark_add_input
+    ? bookmark_add_input.value
+    : default_bookmark_add_visibility;
+  const bookmark_length_input = document.getElementById("bookmarklistlength");
+  if (bookmark_length_input) {
+    user_settings.bookmark_list_length = parseBookmarkListLength(
+      bookmark_length_input.value
+    );
+  }
+  const bookmark_grid_input = document.getElementById("bookmarkgrid");
+  if (bookmark_grid_input) {
+    const bookmark_grid = parseBookmarkGridValue(bookmark_grid_input.value);
+    user_settings.bookmark_columns = bookmark_grid.columns;
+    user_settings.bookmark_rows = bookmark_grid.rows;
+  }
+  // Last, so it reads the shape and the cap the user has just chosen. Less room
+  // than the list needs drops the overflow - Settings warned about this before
+  // the user got here.
+  trimBookmarksToCapacity();
+
   // Layout settings
   const positionInput = document.getElementById("dashboardposition");
   user_settings.dashboard_position = positionInput
@@ -798,6 +839,8 @@ async function saveBTN() {
     refreshPomodoroSettings(); // Update pomodoro durations
   }
   updateNotepadVisibility(); // Update notepad visibility
+  renderBookmarks(); // Redraw the tiles - the new-tab setting is in their markup
+  updateBookmarksVisibility(); // Update bookmark visibility
   updateCRTEffect(); // Update CRT scanline effect
   applyBackgroundAfterSave(); // Apply appropriate background based on settings
   closemodel();
@@ -994,6 +1037,14 @@ function applyUserSettings() {
 
   //Font
   applyFontFamily();
+
+
+  //Bookmarks. Guarded: this runs from setupUserSettings() during boot too, and
+  //a reset has to redraw a row that main() may not have initialised yet.
+  if (typeof renderBookmarks === "function") {
+    renderBookmarks();
+    updateBookmarksVisibility();
+  }
 
   //Footer auto-hide
   updateFooterAutoHide();
@@ -1834,6 +1885,21 @@ function upgradeUserSettings(version, user_settings) {
     user_settings.font_family = "minecraft";
 
     user_settings.version = 2.5;
+  } else if (version == 2.5) {
+    // Upgrade to 2.6
+    // Bookmarks. The list starts empty, so an existing dashboard gains nothing
+    // but the + tile - which is how the feature is found. Settings turns it off.
+    user_settings.show_bookmarks = true;
+    user_settings.open_bookmarks_new_tab = false;
+    user_settings.bookmarks = [];
+    user_settings.bookmark_columns = default_bookmark_columns;
+    user_settings.bookmark_rows = default_bookmark_rows;
+    user_settings.bookmark_layout = default_bookmark_layout;
+    user_settings.bookmark_display = default_bookmark_display;
+    user_settings.bookmark_list_length = default_bookmark_list_length;
+    user_settings.bookmark_add_visibility = default_bookmark_add_visibility;
+
+    user_settings.version = 2.6;
   }
   return user_settings;
 }

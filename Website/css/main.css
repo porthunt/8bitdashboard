@@ -106,7 +106,8 @@ trap the Spotlight overlay (z-index 16) inside it, underneath the modal (15).
  */
 #search-container,
 #pomodoro-container,
-#notepad-container {
+#notepad-container,
+#bookmarks-container {
   position: relative;
   z-index: 11;
 }
@@ -651,7 +652,10 @@ exactly as the dashboard always has.
   #showcase.pos-bottom-left #pomodoro-container,
   #showcase.pos-top-left #notepad-container,
   #showcase.pos-middle-left #notepad-container,
-  #showcase.pos-bottom-left #notepad-container {
+  #showcase.pos-bottom-left #notepad-container,
+  #showcase.pos-top-left #bookmarks-container,
+  #showcase.pos-middle-left #bookmarks-container,
+  #showcase.pos-bottom-left #bookmarks-container {
     align-items: flex-start;
   }
 
@@ -660,8 +664,61 @@ exactly as the dashboard always has.
   #showcase.pos-bottom-right #pomodoro-container,
   #showcase.pos-top-right #notepad-container,
   #showcase.pos-middle-right #notepad-container,
-  #showcase.pos-bottom-right #notepad-container {
+  #showcase.pos-bottom-right #notepad-container,
+  #showcase.pos-top-right #bookmarks-container,
+  #showcase.pos-middle-right #bookmarks-container,
+  #showcase.pos-bottom-right #bookmarks-container {
     align-items: flex-end;
+  }
+
+  /*
+  The rule above shrink-wraps the row, which is enough only while the tiles fit
+  on one line. Once they wrap, the row takes the width it is given and its short
+  last line follows justify-content - which would leave a stray centred line
+  under a left-flushed dashboard. So the row's own main axis is re-pointed too.
+
+  The grid only: a list is a column, which cannot wrap and so has no stray line
+  to correct, and on a column justify-content is the vertical axis - flex-end
+  there would push a scrolling list against its bottom edge and put the top of
+  it out of reach.
+   */
+  #showcase.pos-top-left #bookmarks-row.layout-grid,
+  #showcase.pos-middle-left #bookmarks-row.layout-grid,
+  #showcase.pos-bottom-left #bookmarks-row.layout-grid {
+    justify-content: flex-start;
+  }
+
+  #showcase.pos-top-right #bookmarks-row.layout-grid,
+  #showcase.pos-middle-right #bookmarks-row.layout-grid,
+  #showcase.pos-bottom-right #bookmarks-row.layout-grid {
+    justify-content: flex-end;
+  }
+
+  /*
+  In a column align-self is the horizontal axis, so without this the trailing
+  buttons would sit hard left under a right-flushed dashboard while every row
+  above them is flushed right.
+   */
+  #showcase.pos-top-right #bookmarks-row.layout-list .bookmark-tools,
+  #showcase.pos-middle-right #bookmarks-row.layout-list .bookmark-tools,
+  #showcase.pos-bottom-right #bookmarks-row.layout-list .bookmark-tools {
+    align-self: flex-end;
+  }
+
+  /*
+  A list flushed right has to be read from the right edge, like the clock and
+  the + above it. The grid never needed this - a tile centres its own name - but
+  a line laid out from the left leaves its names hanging in the middle of a
+  block whose right edge everything else lines up on.
+
+  row-reverse is all it takes: the line then packs from the right instead of the
+  left, so the name lands on the edge and the two marks fall in beside it on the
+  inside. The icon stays in front of the name, as it reads everywhere else.
+   */
+  #showcase.pos-top-right #bookmarks-row.layout-list .bookmark,
+  #showcase.pos-middle-right #bookmarks-row.layout-list .bookmark,
+  #showcase.pos-bottom-right #bookmarks-row.layout-list .bookmark {
+    flex-direction: row-reverse;
   }
 }
 
@@ -700,18 +757,22 @@ DotGothic16 2px low), so bars are what keeps this right whatever font the
 dashboard is set to. They land dead centre either way, and hold the button at
 one width instead of letting it resize with the typeface. font-size:0 hides
 the "+" text node while leaving it as the button's name for screen readers.
+The bookmark row's + tile is drawn the same way, hence the shared class.
  */
-#notepad-add {
-  flex: none;
-  width: 2rem;
-  padding: 0;
+.plus-glyph {
   font-size: 0;
   line-height: 0;
   position: relative;
 }
 
-#notepad-add::before,
-#notepad-add::after {
+#notepad-add {
+  flex: none;
+  width: 2rem;
+  padding: 0;
+}
+
+.plus-glyph::before,
+.plus-glyph::after {
   content: "";
   position: absolute;
   /* inset + auto margins centre the bar exactly, on whole pixels */
@@ -720,20 +781,613 @@ the "+" text node while leaving it as the button's name for screen readers.
   background: currentColor;
 }
 
-#notepad-add::before {
-  width: 0.75rem;
+/* --plus-length, so a bigger + is a one-line change where it is used */
+.plus-glyph::before {
+  width: var(--plus-length, 0.75rem);
   height: 2px;
 }
 
-#notepad-add::after {
+.plus-glyph::after {
   width: 2px;
-  height: 0.75rem;
+  height: var(--plus-length, 0.75rem);
 }
 
 /* The search bar reads oddly with its text anywhere but the left across a bar this
    wide - the same reason Spotlight mode has always left-aligned it */
 #search-input {
   text-align: left;
+}
+
+/* --- Bookmarks --------------------------------------------------------------
+A wrapping row of tiles, each one a favicon over its name, with the row's one
+control last so it wraps along with them - a pencil, or once edit mode is open
+a + and a check. Which edge the row sits against is handled with the rest of
+the dashboard positions further up; everything here is the tile itself.
+ */
+
+#bookmarks-row {
+  /* Titles stay centred under their own icon whatever text-align the dashboard
+     position inherits down - the same trap #notepad-panel documents above */
+  text-align: center;
+  /* The trailing buttons are as tall as an icon, not as tall as a whole tile,
+     so without this they would stretch to the full tile height and sit low */
+  align-items: flex-start;
+
+  /*
+  The grid from Settings. --bookmark-columns is written on this element by
+  renderBookmarks(); the row stays a wrapping flex row and is simply given the
+  exact width that many tiles need, so it breaks where it is told to.
+  CSS grid would be the obvious tool, but grid packs a short last row to the
+  left, and under a right-flushed dashboard the last two tiles would sit at the
+  wrong edge - as a flex row the last line follows the justify-content the nine
+  #showcase.pos-* rules above already set. --bookmark-gap matches the gap-3 on
+  the element in index.html. The 0.1rem is slack against sub-pixel rounding at
+  odd zoom levels, nowhere near the ~5.25rem another tile would need.
+   */
+  --bookmark-tile: 4.5rem;
+  --bookmark-gap: 0.75rem;
+  --bookmark-row-width: calc(
+    var(--bookmark-columns, 4) * var(--bookmark-tile) + (var(--bookmark-columns, 4) - 1) *
+      var(--bookmark-gap) + 0.1rem
+  );
+}
+
+/* The column arithmetic above describes a grid, so only a grid is sized by it */
+#bookmarks-row.layout-grid {
+  /* The calc is the ideal width for the chosen column count; the vw term is
+     what makes a scaled-up grid wrap early instead of running off the screen,
+     since the mobile breakpoint below cannot re-evaluate under --page-scale.
+     2em matches #showcase's own padding. No effect at the default size. */
+  max-width: min(var(--bookmark-row-width), calc(100vw - 2em));
+}
+
+/* The trailing buttons are deliberately not in here: they are 2rem boxes, and
+   a slot of two of them is its own width, not a tile's */
+.bookmark {
+  position: relative;
+  width: var(--bookmark-tile);
+}
+
+.bookmark-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.bookmark-icon {
+  width: 2rem;
+  height: 2rem;
+  /* A 16px favicon blown up to 32 belongs on this dashboard with its pixels
+     showing rather than smoothed away */
+  image-rendering: pixelated;
+  object-fit: contain;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
+}
+
+/* Stands in for a site that serves no icon of its own at /favicon.ico */
+.bookmark-letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  font-size: 1rem;
+  line-height: 1;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+}
+
+.bookmark-title {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+}
+
+.bookmark-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/*
+The three buttons that can stand at the end of the row - the pencil that opens
+edit mode, the + that adds a bookmark, and the check that closes edit mode
+again. One box drawn three ways, so they are interchangeable in the slot.
+
+.bookmark-tile the class is this box; --bookmark-tile the custom property above
+is the width of a grid cell. One word apart and not the same thing.
+ */
+.bookmark-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* As tall as a tile's icon, so they line up with the favicons beside them */
+  height: 2rem;
+  width: 2rem;
+  padding: 0;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.bookmark-tile:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.bookmark-tile:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.bookmark-tile svg {
+  display: block;
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+/* The + is an empty slot waiting to be filled, and keeps the dashed edge that
+   has always said so. The pencil and the check are controls, and read solid.
+   display:flex above is harmless on it: the "+" text node is font-size 0 and
+   the two bars are positioned against the padding box. */
+#bookmarks-add {
+  border-style: dashed;
+  --plus-length: 0.9rem;
+}
+
+/*
+The trailing slot itself. One element rather than two loose buttons: the grid
+is a wrapping row given the width of exactly so many tiles, so a + and a check
+standing alone could land on different lines of it. It is neither .bookmark nor
+a tile, so it escapes the tile width above and is its own content wide - which
+at the default size is one tile exactly.
+ */
+.bookmark-tools {
+  display: flex;
+  align-items: flex-start;
+  /* Tighter than the row's own gap, so the pair reads as one slot */
+  gap: 0.5rem;
+}
+
+/*
+Rename and remove. Out of edit mode they are not on screen at all; the rules
+further down bring every tile's pair up together once it is on, in a strip kept
+for them under the name. They sit under the name rather than in the tile's
+corner because two badges over a 2rem favicon cover the very thing they act on.
+
+visibility, not the opacity this used while it followed the pointer. A hidden
+button must not answer a click aimed at the blank space it is sitting in, and
+must not be a stop on the way through the row by keyboard either - out of edit
+mode a row of N bookmarks is N links, not 3N controls. Keeping the boxes is
+what stops the list jumping wider when edit mode opens.
+ */
+.bookmark-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  gap: 0.3rem;
+  visibility: hidden;
+}
+
+.bookmark-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  /* Square, like everything else drawn on this dashboard */
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.bookmark-action svg {
+  display: block;
+  width: 0.65rem;
+  height: 0.65rem;
+}
+
+.bookmark-action:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.bookmark-action:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+
+/*
+The list. The same flex row turned on its side: one bookmark per line, its two
+marks at the end of the line rather than over its name, because a line has the
+width to hold both and a tile does not.
+
+Everything above was written for the grid, and most of it is reachable by a bare
+class, so these rules are pitched one id higher to win without !important. The
+Tailwind utilities on the element itself (flex-wrap, justify-center) are bare
+classes too, and lose the same way.
+ */
+#bookmarks-row.layout-list {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  /*
+  The block is as wide as its longest line and no wider. A set width looks
+  broken off-centre: the names sit against the left edge of a box nothing
+  draws, while the + pins to the other end of it, so the two read as unrelated
+  things several centimetres apart. The cost is that adding a long name widens
+  the block - better than a column with a hole in it. 18rem, where the names
+  start to ellipsise instead, is the add panel's w-72 directly underneath.
+   */
+  width: max-content;
+  max-width: 18rem;
+  /* The bottom positions clear only 3.5em above #author, so the list is bounded
+     and scrolls rather than running underneath it */
+  max-height: 18rem;
+  overflow-y: auto;
+  /*
+  Lines, not tiles: the gap-3 on the element is the air a grid needs between
+  two favicons, and down a column it is three times what a list needs to keep
+  its lines apart. It is also the difference between a list fitting the
+  bound above and missing it by a few pixels, which buys a scrollbar for an
+  overflow too small to see - and, on a desktop that draws its scrollbars as an
+  overlay, a bar that appears and fades away again for no visible reason.
+
+  0.4rem rather than a round 0.5 for that second reason. A line is 1.5rem and
+  the controls under it 2rem, so the default list of eight comes to 17.2rem
+  against the 17.5rem the bound leaves once its own padding is counted. At
+  0.5rem that would be 18rem, and a full list at the default setting would
+  scroll by eight pixels; at the gap-3 this overrides, seven already did.
+  Longer lists than the default still scroll, which is what the bound is for.
+
+  Only the row gap: the gap along a line, between an icon and its name, is set
+  on the line itself below.
+   */
+  row-gap: 0.4rem;
+  /* No scrollbar-gutter: stable here. It would hold a strip open down the side
+     of every list, scrolling or not, and leave the + standing short of the edge
+     the names and marks line up on. A block sized to max-content simply takes
+     the scrollbar's width into account when one does appear. */
+  /* Room on every side, not just where the scrollbar is: overflow-y computes
+     overflow-x to auto as well, which would otherwise slice the focus ring off
+     a link and clip the rise of bookmark-flash */
+  padding: 0.25rem;
+  text-align: left;
+}
+
+/*
+width: 100% is load-bearing, however much align-items: stretch above looks like
+it already says this. stretch only resizes the line once the block's own width
+is settled, and the block settles it by measuring these lines - at which point
+a name is a flex item that may shrink (overflow: hidden puts its floor at zero)
+and so counts for nothing. The block comes out as wide as an icon and two
+marks, and then the name dutifully shrinks to the nothing it was measured as.
+A width on the line breaks the circle: the name is measured at its own size.
+ */
+#bookmarks-row.layout-list .bookmark {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/*
+flex: 0 1 auto, never the usual flex: 1. Two things turn on it.
+
+flex: 1 is flex-basis: 0, which tells the block the name is worth no width at
+all while it is measuring itself to hug its contents; every line then comes out
+the size of an icon and two marks, with the name ellipsised to nothing between
+them. auto bases the line on the name it actually holds.
+
+Not growing is the other half: a name that filled the line would push the two
+marks out to the far end of the block, a couple of inches from the bookmark
+they rename and remove. Held to its own width, each name keeps its marks beside
+it. min-width: 0 is what still lets a long one give way and ellipsise once the
+block reaches the width above - the #notepad-input lesson again.
+ */
+#bookmarks-row.layout-list .bookmark-link {
+  flex: 0 1 auto;
+  flex-direction: row;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+/*
+A line is text with a marker on it, not a tile with a picture in it, so the
+icon comes down to roughly the height of the name beside it. flex: none, or the
+icon is what gives way when a long name reaches the width above.
+.bookmark-letter carries .bookmark-icon too, so the fallback shrinks with it
+and needs its own font brought down to fit what is left.
+ */
+#bookmarks-row.layout-list .bookmark-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+}
+
+#bookmarks-row.layout-list .bookmark-letter {
+  font-size: 0.85rem;
+  border-radius: 3px;
+}
+
+/*
+Pinned to the icon's height, so a line is the same height whichever font is
+set and whether or not it has arrived yet. Left to itself a line box is as
+tall as the font's own metrics say, which with font-display: swap means every
+line is one height in the fallback and another once the pixel font lands - and
+a list sized against the bound above can cross it on the way.
+ */
+#bookmarks-row.layout-list .bookmark-title {
+  line-height: 1.5rem;
+}
+
+/*
+In the grid the name is a caption under a picture, and small is right. On a
+line it is the thing itself, with the icon beside it as the marker, so it comes
+up to the size the rest of the dashboard is read at - and takes a heavier
+shadow, because a line of text sits over whatever the wallpaper happens to be
+doing rather than over the gap beneath a tile.
+ */
+#bookmarks-row.layout-list .bookmark-title {
+  /*
+  The other half of the same trap: max-width: 100% is a percentage of a width
+  that is not settled yet while the block measures itself, and a percentage
+  with nothing to resolve against collapses the name to nothing. A line has no
+  tile to stay inside, so it simply does not need the cap - the flex line above
+  is what keeps it in bounds.
+   */
+  max-width: none;
+  font-size: 1rem;
+  text-shadow: 0 0 4px rgba(0, 0, 0, 1), 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+/*
+A line has the width to hold the marks at the end of it, so here they keep a
+place of their own rather than hanging over the name. The box is held even
+while they are hidden - that is what keeps the block, which is only as wide as
+its longest line, from jumping when edit mode opens.
+ */
+#bookmarks-row.layout-list .bookmark-actions {
+  position: static;
+  flex: none;
+  margin-top: 0;
+}
+
+#bookmarks-row.layout-list .bookmark-tools {
+  align-self: flex-start;
+}
+
+/*
+Icons only, names only. Which of the two is drawn is buildBookmarkTile()'s
+business; what is left here is the room they need. Both tile sizes are set on
+the row itself, where --bookmark-row-width is calculated from them, so the
+grid's width follows the choice without anything else being told about it.
+ */
+#bookmarks-row.display-icon {
+  /* Bare favicons, so the tile is the favicon and a little air */
+  --bookmark-tile: 2.75rem;
+}
+
+#bookmarks-row.display-name {
+  /* At the tile width a favicon needs, a name is almost all ellipsis */
+  --bookmark-tile: 6rem;
+}
+
+/*
+Edit mode. The marks come up on every tile at once rather than following the
+pointer, so one visibility switch is the whole mechanic.
+
+In the grid they are given a strip of their own under the name instead of
+taking its line away: the strip is padding on the tile, and the marks are
+positioned against the padding box, so one rule serves all three of the
+display-* widths above - an icon-only tile keeps the room under its icon it
+always had, and a named one keeps its name readable while it is being edited.
+The cost is that a grid grows a line taller on the way in. It is the only thing
+that moves; a list does not shift at all.
+ */
+#bookmarks-row.editing .bookmark-actions {
+  visibility: visible;
+}
+
+#bookmarks-row.editing.layout-grid .bookmark {
+  padding-bottom: 1.25rem;
+}
+
+/*
+Reordering. Edit mode is where it lives, which is also what keeps all of it out
+of the way the rest of the time: out of edit mode a tile is a link, and it
+scrolls like one and drags to another window like one.
+
+touch-action is the load-bearing line. Without it the browser claims the
+gesture before a single pointermove is seen - a drag down a list scrolls the
+list, a drag across a phone's grid pans the page, and the drag ends in
+pointercancel having moved nothing. The cost is real and worth naming: a list
+in edit mode can no longer be scrolled by dragging a line of it, because the
+lines run the full width. The autoscroll during a drag is what makes that
+survivable, and edit mode is transient - the list scrolls normally again the
+moment the check is pressed.
+ */
+#bookmarks-row.editing .bookmark {
+  cursor: grab;
+  touch-action: none;
+  /* A drag across the names would select them, and the selection outlives the
+     drop */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/*
+The tile being held. It never leaves the flow - it keeps the room it always
+had, so a grid does not reflow around a hole and a list sized to max-content
+does not collapse to the width of its second-longest name underneath the finger
+holding the longest. bookmarks.js nudges it with a transform instead, which
+paints it under the pointer while taking no room at all, so nothing here may
+set transform.
+
+Nothing is animated, here or on the tiles it displaces, so there is no
+prefers-reduced-motion rule to write - unlike .bookmark-flash further down,
+which has one. Following a pointer is direct manipulation rather than
+decoration, and the displaced tiles simply change places.
+ */
+#bookmarks-row.editing .bookmark.dragging {
+  cursor: grabbing;
+  /* Over the tiles it is crossing. .bookmark is already position: relative */
+  z-index: 2;
+  opacity: 0.9;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
+}
+
+/* A tile is being carried, wherever over the row the pointer happens to be */
+#bookmarks-row.reordering,
+#bookmarks-row.reordering .bookmark {
+  cursor: grabbing;
+}
+
+/* The hover states and the underline would otherwise follow the drag across
+   every tile it passes over on the way. The pointer is captured on the row, so
+   nothing here needs them to answer. */
+#bookmarks-row.reordering .bookmark-link,
+#bookmarks-row.reordering .bookmark-action {
+  pointer-events: none;
+}
+
+/*
+The pencil waits for the pointer, unless Settings says otherwise -
+renderBookmarks() puts add-on-hover on the container when it should, and leaves
+it off when there is nothing saved yet and the + standing in its place is the
+only way in.
+
+opacity, not the visibility the marks on a bookmark use, and the difference is
+the whole point. visibility: hidden takes an element out of the tab order, so
+the pencil would be unreachable by keyboard and give no sign it was ever there.
+What makes visibility right for the marks is that an invisible button still
+answers a click; that cannot happen here, because what brings the pencil back is
+hovering the block it sits in, so any pointer able to reach the button has
+already revealed it. :focus-within is how it shows itself to the keyboard on the
+way in.
+
+It fades where it already sits rather than leaving the flow: hovering the
+bookmarks must not move them, and a pencil rejoining a grid could push the tiles
+onto another line underneath the pointer.
+ */
+#bookmarks-container.add-on-hover #bookmarks-edit {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+#bookmarks-container.add-on-hover:hover #bookmarks-edit,
+#bookmarks-container.add-on-hover:focus-within #bookmarks-edit {
+  opacity: 1;
+}
+
+/*
+A touch screen has no hover. The marks need nothing here any more - what shows
+them is edit mode, which a tap opens the same way on every device, so this is
+down to the one thing hovering still governs.
+ */
+@media (hover: none) {
+  /* Nothing here ever hovers, so a pencil waiting for it would never come back
+     - and with it the only way into edit mode would be gone */
+  #bookmarks-container.add-on-hover #bookmarks-edit {
+    opacity: 1;
+  }
+}
+
+/*
+The bookmark grid picker in Settings. Drawn here rather than with Tailwind
+utilities because the cells change colour at runtime: the CDN build generates
+its stylesheet from the classes it finds in the markup, so a colour a cell only
+ever gains from JS can come out painting nothing at all.
+ */
+.bookmark-grid-cell {
+  aspect-ratio: 1;
+  padding: 0;
+  background: #374151;
+  border: 1px solid #4b5563;
+  border-radius: 2px;
+  cursor: pointer;
+  /* No transition on purpose: the block follows the pointer across the picker,
+     and a cross-fade on every cell smears that instead of tracking it */
+}
+
+.bookmark-grid-cell.on {
+  background: #9333ea;
+  border-color: #c084fc;
+}
+
+.bookmark-grid-cell:focus-visible {
+  outline: 2px solid #a855f7;
+  outline-offset: 1px;
+}
+
+/* The panel is a form card, not a line of prose */
+#bookmarks-panel {
+  text-align: left;
+}
+
+/* The #notepad-input lesson: a flex item's automatic minimum size comes from
+   the input's intrinsic width, which in a pixel font is wider than the card */
+#bookmark-url,
+#bookmark-title {
+  min-width: 0;
+}
+
+/* Points at the tile that is already there when the same address is added twice */
+@keyframes bookmark-flash {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-5px);
+  }
+}
+
+.bookmark-flash {
+  animation: bookmark-flash 0.45s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bookmark-flash {
+    animation: none;
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+  }
+}
+
+@media only screen and (max-width: 700px) {
+  /* Smaller tiles, and never wider than the screen can hold whatever the grid
+     is set to - so a narrow screen wraps earlier than the chosen number of
+     columns. The dashboard is centred down here anyway. The clamp carries the
+     same .layout-grid as the rule it is overriding, or it would lose to it on
+     specificity however late it comes; --bookmark-tile stays on the bare id so
+     that .display-icon's narrower tile still wins down here too. */
+  #bookmarks-row {
+    --bookmark-tile: 4rem;
+  }
+
+  #bookmarks-row.layout-grid {
+    max-width: min(var(--bookmark-row-width), 20em, calc(100vw - 2em));
+  }
+
+  /* A list is already narrower than any phone, and 18rem of name beside a 2rem
+     scrollbar gutter is tight on a 320px screen */
+  #bookmarks-row.layout-list {
+    max-width: 100%;
+  }
 }
 
 /*

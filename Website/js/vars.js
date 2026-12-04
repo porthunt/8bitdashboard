@@ -68,7 +68,44 @@ const font_options = [
     stack: "ui-monospace, SFMono-Regular, Consolas, monospace",
   },
 ];
-const app_save_version = 2.5;
+// How big the bookmark grid is allowed to get, and what it starts at. Columns
+// x rows is also the cap on the grid, so "3 x 3" means nine bookmarks and the
+// + is gone from edit mode once they are used. Five columns is 408px, narrower than the
+// search bar, so the block still reads as part of the dashboard at every
+// position; raising either bound is all the picker in Settings needs.
+const max_bookmark_columns = 5;
+const max_bookmark_rows = 5;
+const default_bookmark_columns = 4;
+const default_bookmark_rows = 3;
+// The two shapes the block can take. A grid is a wrapping block of tiles; a
+// list stacks the bookmarks one per line.
+const bookmark_layouts = ["grid", "list"];
+const default_bookmark_layout = "grid";
+// What a bookmark shows of itself. The labels are the dropdown's, so they live
+// here with the ids rather than in the markup that renders them.
+const bookmark_display_options = [
+  { id: "both", label: "Icons and names" },
+  { id: "icon", label: "Icons only" },
+  { id: "name", label: "Names only" },
+];
+const default_bookmark_display = "both";
+// Whether the pencil that opens edit mode is always on screen, or waits until
+// the bookmarks are hovered. Same shape again, so the list is both the thing
+// the dropdown is built from and the thing a saved value is checked against.
+// The key is still named for the + it used to govern: it is in saved settings
+// and in share URLs, so renaming it would read every one of them as unset.
+const bookmark_add_options = [
+  { id: "hover", label: "Only on hover" },
+  { id: "always", label: "Always visible" },
+];
+const default_bookmark_add_visibility = "hover";
+// The list's own cap, since a list has no columns to multiply. The same ceiling
+// as the largest grid, so neither shape can hold more bookmarks than the other.
+const max_bookmark_list_length = max_bookmark_columns * max_bookmark_rows;
+const default_bookmark_list_length = 8;
+// Long enough for a name, short enough that a tile never has to ellipsise much
+const bookmark_title_max = 24;
+const app_save_version = 2.6;
 const app_version_num = 2;
 let auto_change_background_active = false;
 let auto_change_background_time = 0;
@@ -146,6 +183,23 @@ const UserSettings = class {
     autohide_footer = false,
     // The typeface for the whole app ("minecraft" = the pixel font, as before)
     font_family = default_font,
+    // Show the bookmark tiles under the rest of the dashboard
+    show_bookmarks = true,
+    // Open a bookmark in a new tab instead of the current one
+    open_bookmarks_new_tab = false,
+    // The bookmarks themselves: {id, url, title, icon_failed_at}
+    bookmarks = [],
+    // How many tiles wide and deep the grid is, and so how many fit in it
+    bookmark_columns = default_bookmark_columns,
+    bookmark_rows = default_bookmark_rows,
+    // "grid" or "list"
+    bookmark_layout = default_bookmark_layout,
+    // "both", "icon" or "name"
+    bookmark_display = default_bookmark_display,
+    // How many bookmarks the list holds - the grid's cap is columns x rows
+    bookmark_list_length = default_bookmark_list_length,
+    // "hover" or "always"
+    bookmark_add_visibility = default_bookmark_add_visibility,
   ) {
     this.version = save_version;
     this.random_seek = random_seek;
@@ -214,6 +268,16 @@ const UserSettings = class {
     this.autohide_footer = autohide_footer;
     // The typeface for the whole app
     this.font_family = font_family;
+    // The bookmark tiles
+    this.show_bookmarks = show_bookmarks;
+    this.open_bookmarks_new_tab = open_bookmarks_new_tab;
+    this.bookmarks = bookmarks;
+    this.bookmark_columns = bookmark_columns;
+    this.bookmark_rows = bookmark_rows;
+    this.bookmark_layout = bookmark_layout;
+    this.bookmark_display = bookmark_display;
+    this.bookmark_list_length = bookmark_list_length;
+    this.bookmark_add_visibility = bookmark_add_visibility;
   }
 };
 
